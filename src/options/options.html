@@ -169,6 +169,18 @@
         <div class="lvl-custom" id="lvlCustom"></div>
       </div>
       <p class="hint">В панелях расширения выбранный стиль используется всегда. Замена на самом сайте — best-effort: FACEIT иногда меняет вёрстку.</p>
+      <h3 class="sub-h">Уровни выше 10</h3>
+      <label class="switch"><input type="checkbox" data-key="extLevels"><i></i>Продолжать шкалу после 10 уровня (11–20) и показывать полоску Elo у 10+</label>
+      <div class="field" style="max-width:320px">
+        <label>Elo в одном уровне после 2000</label>
+        <select data-key="extStep" data-num>
+          <option value="150">150 — 20 уровень с 3351 Elo</option>
+          <option value="200">200 — 20 уровень с 4001 Elo</option>
+          <option value="250">250 — 20 уровень с 4501 Elo</option>
+        </select>
+      </div>
+      <div class="ext-lvls" id="extLvls"></div>
+      <p class="hint">Это шкала Elovate, а не FACEIT: у самого FACEIT после 2001 Elo всегда 10 уровень. Иконки 11–20 видно у тебя и у друзей с Elovate — в шапке «Играть», в карточках группы, в матчруме и профиле.</p>
     </section>
 
     <!-- ВЕТО -->

@@ -113,3 +113,9 @@ button.danger { background: rgba(255,91,107,.18); color: #ff5b6b; }
 
 .sub { margin: 4px 0 0 18px; padding-left: 14px; border-left: 2px solid rgba(255,255,255,.08); transition: opacity .2s; }
 .sub.off { opacity: .45; pointer-events: none; }
+
+.sub-h { margin: 22px 0 8px; font-size: 14px; font-weight: 700; opacity: .9; }
+.ext-lvls { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; margin: 10px 0 4px; }
+.ext-lvls > div { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 10px; background: rgba(255,255,255,.04); font-size: 11px; color: var(--fz-muted, #9aa1ad); font-variant-numeric: tabular-nums; }
+.ext-lvls > div b { color: var(--fz-text, #fff); font-size: 12px; }
+.ext-lvls.off { opacity: .4; }

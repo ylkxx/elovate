@@ -155,6 +155,7 @@
       if (typeof v === 'string') v = v.trim();
       updateOutput(el);
       if (k === 'cleanFaceit' && $('#cleanSub')) $('#cleanSub').classList.toggle('off', !v);
+      if (k === 'extLevels' || k === 'extStep') { S[k] = v; FZ.getMedia('lvl').then((m) => renderExtLevels(m || {})); }
       if (k === 'myNickname') return save({ myNickname: v, nickAuto: false });
       if (el.type === 'range') {
         S[k] = v;
@@ -345,6 +346,20 @@
     }).join('');
     const tp = $('#tpLvl');
     if (tp) tp.innerHTML = FZ.levelSvg(8, S.levelStyle, 22, S.levelStyle === 'custom' ? custom : null);
+    renderExtLevels(custom);
+  }
+  /* превью шкалы 10–20 с порогами Elo под выбранный шаг */
+  function renderExtLevels(custom) {
+    const box = $('#extLvls');
+    if (!box) return;
+    FZ.S = S; // FZ.band() читает шаг из настроек
+    const style = S.levelStyle === 'custom' ? 'ring' : S.levelStyle;
+    box.classList.toggle('off', S.extLevels === false);
+    box.innerHTML = Array.from({ length: 11 }, (_, i) => {
+      const l = 10 + i;
+      const [, min, max] = FZ.band(l);
+      return `<div>${FZ.levelSvg(l, style, 36, S.levelStyle === 'custom' ? custom : null)}<b>${l}</b><span>${min}${max === Infinity ? '+' : '–' + max}</span></div>`;
+    }).join('');
   }
   $('#lvlStyles').onclick = (e) => {
     const b = e.target.closest('[data-style]');
