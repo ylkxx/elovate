@@ -7,6 +7,7 @@
   let S = await FZ.getSettings();
   FZ.activeTheme = () => (S.themeEnabled ? S.theme : FZ.PRESET_THEMES.faceit);
   let saveTimer = null;
+  let pendingPatch = {};
   let bgBlob = null;
 
   const PRESETS = [
@@ -158,11 +159,17 @@
       if (el.type === 'range') {
         S[k] = v;
         applyVars();
+        // копим изменения всех ползунков: раньше второй ползунок за 250 мс отменял сохранение первого
+        pendingPatch[k] = v;
         clearTimeout(saveTimer);
-        saveTimer = setTimeout(() => save({ [k]: v }), 250);
+        saveTimer = setTimeout(() => { const p = pendingPatch; pendingPatch = {}; save(p); }, 250);
       } else save({ [k]: v });
     });
   }
+
+  window.addEventListener('pagehide', () => {
+    if (Object.keys(pendingPatch).length) { clearTimeout(saveTimer); const p = pendingPatch; pendingPatch = {}; FZ.saveSettings(p); }
+  });
 
   /* ---------- основное ---------- */
   $('#showKey').onclick = () => {
