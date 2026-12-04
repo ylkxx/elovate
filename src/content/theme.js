@@ -2,10 +2,62 @@
 (() => {
   const FZ = globalThis.FZ;
   const ext = FZ.ext;
-  const html = document.documentElement;
   FZ.bus = new EventTarget();
+
+  /* ---------- Сторож <html> ----------
+     FACEIT при загрузке (особенно в Zen) иногда перезаписывает class/style у <html>, выкидывает
+     наш слой фона или подменяет <body>. Всё, что Elovate вешает на <html>, идёт через
+     FZ.htmlClass / FZ.htmlVar — сторож возвращает это сразу после любой чужой правки. */
+  const root = () => document.documentElement;
+  const keepCls = new Map();
+  const keepVars = new Map();
+  let keptRoot = null, rootMo = null, lastBody = null;
+  FZ.htmlClass = (c, on) => {
+    on = !!on;
+    keepCls.set(c, on);
+    const h = root();
+    if (h && h.classList.contains(c) !== on) h.classList.toggle(c, on);
+  };
+  FZ.hasHtmlClass = (c) => !!keepCls.get(c);
+  FZ.htmlVar = (k, v) => {
+    const h = root();
+    if (v == null) { keepVars.delete(k); if (h) h.style.removeProperty(k); return; }
+    v = String(v);
+    keepVars.set(k, v);
+    if (h && h.style.getPropertyValue(k) !== v) h.style.setProperty(k, v);
+  };
+  function enforce() {
+    const h = root();
+    if (!h) return;
+    if (h !== keptRoot) watchRoot(h);
+    for (const [c, on] of keepCls) if (h.classList.contains(c) !== on) h.classList.toggle(c, on);
+    for (const [k, v] of keepVars) if (h.style.getPropertyValue(k) !== v) h.style.setProperty(k, v);
+    if (FZ.bgLayer && !FZ.bgLayer.isConnected) h.appendChild(FZ.bgLayer);
+    if (document.body && document.body !== lastBody) {
+      const first = !lastBody;
+      lastBody = document.body;
+      if (!first) FZ.bus.dispatchEvent(new Event('body')); // <body> подменили — наблюдатели переподключаются
+    }
+  }
+  function watchRoot(h) {
+    keptRoot = h;
+    if (rootMo) rootMo.disconnect();
+    rootMo = new MutationObserver(enforce);
+    rootMo.observe(h, { attributes: true, attributeFilter: ['class', 'style'], childList: true });
+  }
+  new MutationObserver(enforce).observe(document, { childList: true });
+  enforce();
+  setInterval(enforce, 1500); // страховка, если наблюдатель что-то пропустил
+  /* Наблюдать за <body> так, чтобы это пережило его подмену */
+  FZ.observeBody = (mo, cfg) => {
+    const attach = () => { if (document.body) { mo.disconnect(); mo.observe(document.body, cfg); } };
+    attach();
+    FZ.bus.addEventListener('body', attach);
+    return attach;
+  };
+
   // сразу делаем страницу непрозрачной (до загрузки настроек), чтобы прозрачность Zen не мигала
-  html.classList.add('fz-opaque');
+  FZ.htmlClass('fz-opaque', true);
 
   let S = null;
   let lvlMedia = {};
@@ -52,16 +104,17 @@
       '--fz-blur': (S.bgBlur || 0) + 'px',
       '--fz-dim': String(S.bgDim),
     };
-    for (const [k, v] of Object.entries(vars)) html.style.setProperty(k, v);
-    html.classList.toggle('fz-themed', !!S.themeEnabled);
-    html.classList.toggle('fz-has-bg', !!S.bgEnabled);
-    html.classList.toggle('fz-opaque', S.opaquePage !== false);
+    for (const [k, v] of Object.entries(vars)) FZ.htmlVar(k, v);
+    FZ.htmlClass('fz-themed', !!S.themeEnabled);
+    FZ.htmlClass('fz-has-bg', !!S.bgEnabled);
+    FZ.htmlClass('fz-opaque', S.opaquePage !== false);
   }
 
   /* ---------- Фон ---------- */
   function stopBg() {
     if (stopAnim) stopAnim();
     stopAnim = null;
+    FZ.bgLayer = null;
     const old = document.getElementById('fz-bg');
     if (old) old.remove();
     if (blobUrl) URL.revokeObjectURL(blobUrl);
@@ -206,8 +259,8 @@
   let glassToken = 0;
   async function buildGlass() {
     const token = ++glassToken;
-    html.style.removeProperty('--fz-glass-img');
-    html.classList.remove('fz-glass');
+    FZ.htmlVar('--fz-glass-img', null);
+    FZ.htmlClass('fz-glass', false);
     if (!S.bgEnabled || !(S.glassBlur > 0)) return false;
     const media = document.querySelector('#fz-bg .fz-bg-media');
     if (!media) return false;
@@ -243,8 +296,8 @@
       ctx.fillRect(0, 0, W, H);
       const url = c.toDataURL('image/jpeg', 0.82); // бросит, если картинка чужая без CORS
       if (token !== glassToken) return false;
-      html.style.setProperty('--fz-glass-img', `url("${url}")`);
-      html.classList.add('fz-glass');
+      FZ.htmlVar('--fz-glass-img', `url("${url}")`);
+      FZ.htmlClass('fz-glass', true);
       return true;
     } catch (e) {
       return false;
@@ -258,7 +311,7 @@
 
   async function applyBackground() {
     stopBg();
-    html.classList.toggle('fz-has-bg', !!S.bgEnabled);
+    FZ.htmlClass('fz-has-bg', !!S.bgEnabled);
     if (!S.bgEnabled) return;
     const layer = document.createElement('div');
     layer.id = 'fz-bg';
@@ -284,7 +337,8 @@
     const dim = document.createElement('div');
     dim.className = 'fz-bg-dim';
     layer.appendChild(dim);
-    html.appendChild(layer);
+    FZ.bgLayer = layer;
+    root().appendChild(layer);
   }
 
   /* ---------- Проход по DOM: поверхности, оранжевый акцент, иконки уровней ---------- */
@@ -661,7 +715,7 @@
         // Корень всплывающего слоя: модалка профиля, меню, опрос, тултип, «липкая» шапка
         const isRoot = S.bgEnabled && (cs.position === 'fixed' || cs.position === 'sticky' || el.matches(OVERLAY_SEL));
         if (isRoot) {
-          const glassOn = html.classList.contains('fz-glass');
+          const glassOn = FZ.hasHtmlClass('fz-glass');
           if (big && glassOn) {
             // большая модалка: плотное стекло — страница под ней не просвечивает, фон остаётся
             const col = solidSurface(FZ.lum(bg), 0.82);
@@ -679,7 +733,7 @@
         }
         setP(el, 'background-color', surfaceFor(FZ.lum(bg), big));
         if (S.bgEnabled && !big && S.glassBlur > 0) {
-          if (html.classList.contains('fz-glass')) {
+          if (FZ.hasHtmlClass('fz-glass')) {
             const col = surfaceFor(FZ.lum(bg), false);
             setP(el, 'background-image', `linear-gradient(${col}, ${col}), var(--fz-glass-img)`);
             setP(el, 'background-attachment', 'scroll, fixed');
@@ -759,7 +813,8 @@
       }
       if (add.length) queue(add);
     });
-    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-level'] });
+    FZ.observeBody(mo, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-level'] });
+    FZ.bus.addEventListener('body', () => { revertAll(); FZ.rescan(); });
   }
 
   function whenBody(fn) {

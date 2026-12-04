@@ -375,7 +375,14 @@ html.fz-clean-queues [class*="PlayBarTabNavigation__Panel"] *:has(> [class*="Que
 html.fz-clean-ladders [class*="Ladders__HeaderContainer"],
 html.fz-clean-ladders [class*="Ladders__Container"] { display: none !important; }
 
-/* левая панель: свёрнута до иконок */
+/* страница «Играть»: содержимое по центру экрана (масштаб подбирает clean.js) */
+html.fz-clean-center [class*="Matchmaking__BackgroundHolder"] { min-height: 100% !important; display: flex !important; flex-direction: column !important; justify-content: center !important; box-sizing: border-box !important; }
+html.fz-clean-center [class*="Matchmaking__BackgroundHolder"] > [class*="LayoutGrid"] { flex: 0 0 auto !important; }
+
+/* левая панель: свёрнута до иконок; колонку сетки сужаем, чтобы центральная часть заняла всё место */
+@media (min-width: 768px) {
+  html.fz-nav-mini [class*="styles__Wrapper"]:has(> [class*="NavigationSidebarHolder"]) { grid-template-columns: 88px minmax(0, 1fr) auto !important; }
+}
 html.fz-nav-mini [class*="NavigationSidebarHolder"],
 html.fz-nav-mini [class*="styles__MainNavWrapper"] { width: 88px !important; max-width: 88px !important; min-width: 88px !important; }
 html.fz-nav-mini [class*="styles__MainNavWrapper"] [class*="NavControlText"] { display: none !important; }

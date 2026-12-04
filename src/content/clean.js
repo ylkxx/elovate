@@ -1,12 +1,12 @@
-/* Elovate — «Чистый фейсит»: убирает лишнее со страницы «Играть» и сворачивает левую панель.
-   Сама чистка — CSS в styles.css (классы fz-clean-* на <html>); здесь только классы,
-   короткие названия типов матча, подсказки у иконок и кнопка сворачивания панели. */
+/* Elovate — «Чистый фейсит»: убирает лишнее со страницы «Играть», сворачивает левую панель,
+   центрует и масштабирует страницу под экран.
+   Сама чистка — CSS в styles.css (классы fz-clean-* на <html>, их держит сторож из theme.js);
+   здесь — классы, короткие названия типов матча, подсказки у иконок, кнопка панели и автомасштаб. */
 (() => {
   const FZ = globalThis.FZ;
   if (!FZ || FZ.cleanLoaded) return;
   FZ.cleanLoaded = true;
   const ext = FZ.ext;
-  const html = document.documentElement;
   let S = null;
 
   const QUEUE_NAMES = {
@@ -19,15 +19,17 @@
     'премиум матч': 'Премиум',
   };
 
-  const on = (k) => S && S.cleanFaceit && S[k] !== false;
+  const on = (k) => !!(S && S.cleanFaceit && S[k] !== false);
+  const navMini = () => on('cleanNav') && S.navMini !== false;
 
   function applyClasses() {
-    html.classList.toggle('fz-clean', !!(S && S.cleanFaceit));
-    html.classList.toggle('fz-clean-header', on('cleanHeader'));
-    html.classList.toggle('fz-clean-queues', on('cleanQueues'));
-    html.classList.toggle('fz-clean-ladders', on('cleanLadders'));
-    html.classList.toggle('fz-clean-nav', on('cleanNav'));
-    html.classList.toggle('fz-nav-mini', on('cleanNav') && S.navMini !== false);
+    FZ.htmlClass('fz-clean', !!(S && S.cleanFaceit));
+    FZ.htmlClass('fz-clean-header', on('cleanHeader'));
+    FZ.htmlClass('fz-clean-queues', on('cleanQueues'));
+    FZ.htmlClass('fz-clean-ladders', on('cleanLadders'));
+    FZ.htmlClass('fz-clean-center', on('cleanCenter'));
+    FZ.htmlClass('fz-clean-nav', on('cleanNav'));
+    FZ.htmlClass('fz-nav-mini', navMini());
   }
 
   /* короткие названия типов матча: текст React не трогаем, подменяем через ::after */
@@ -48,6 +50,7 @@
     }
   }
 
+  /* кнопка ‹ › у логотипа */
   function navToggle() {
     const nav = document.querySelector('[class*="styles__MainNavWrapper"]');
     let btn = document.getElementById('fz-nav-toggle');
@@ -61,8 +64,8 @@
     btn.addEventListener('click', async (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const mini = !html.classList.contains('fz-nav-mini');
-      html.classList.toggle('fz-nav-mini', mini); // сразу, не дожидаясь хранилища
+      const mini = !FZ.hasHtmlClass('fz-nav-mini');
+      FZ.htmlClass('fz-nav-mini', mini); // сразу, не дожидаясь хранилища
       syncBtn(btn);
       S = await FZ.saveSettings({ navMini: mini });
     });
@@ -70,27 +73,67 @@
     syncBtn(btn);
   }
   function syncBtn(btn) {
-    const mini = html.classList.contains('fz-nav-mini');
-    const label = mini ? 'Развернуть панель' : 'Свернуть панель';
+    const label = FZ.hasHtmlClass('fz-nav-mini') ? 'Развернуть панель' : 'Свернуть панель';
     if (btn.title !== label) { btn.title = label; btn.setAttribute('aria-label', label); }
+  }
+
+  /* ---------- Автомасштаб страницы «Играть» ----------
+     Содержимое центруется по вертикали (CSS), а здесь подбирается zoom, чтобы оно заняло экран:
+     не больше ZMAX и с полями по краям. Небольшие колебания игнорируем, чтобы не дёргалось. */
+  const ZMAX = 1.4;
+  let fitHolder = null;
+  const ro = new ResizeObserver(() => scheduleFit());
+  function holder() { return document.querySelector('[class*="Matchmaking__BackgroundHolder"]'); }
+  function unfit() {
+    if (fitHolder) { fitHolder.style.removeProperty('zoom'); ro.disconnect(); fitHolder = null; }
+  }
+  function fit() {
+    const bh = holder();
+    if (!on('cleanCenter') || !bh) { unfit(); return; }
+    const box = bh.parentElement; // прокручиваемая область FACEIT
+    const grid = bh.querySelector(':scope > [class*="LayoutGrid"]');
+    const play = bh.querySelector('[class*="Matchmaking__PlayHolder"]');
+    if (!box || !grid || !play) return;
+    if (fitHolder !== bh) {
+      unfit();
+      fitHolder = bh;
+      ro.observe(box);
+      ro.observe(grid);
+    }
+    const cur = parseFloat(bh.style.zoom) || 1;
+    const natH = grid.getBoundingClientRect().height / cur;
+    const natW = play.getBoundingClientRect().width / cur;
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!natH || !natW || !W || !H) return;
+    let z = Math.min(ZMAX, (H * 0.94) / natH, (W * 0.9) / natW);
+    z = Math.max(1, Math.round(z * 100) / 100);
+    const overflow = natH * cur > H || natW * cur > W;
+    if (Math.abs(z - cur) >= 0.03 || (overflow && z < cur)) {
+      if (z === 1) bh.style.removeProperty('zoom');
+      else bh.style.setProperty('zoom', String(z));
+    }
+  }
+  let fitQueued = false;
+  function scheduleFit() {
+    if (fitQueued) return;
+    fitQueued = true;
+    requestAnimationFrame(() => { fitQueued = false; fit(); });
   }
 
   let queued = false;
   function tick() {
     queued = false;
-    if (!S || !S.cleanFaceit) { navToggle(); return; }
-    if (on('cleanQueues')) renameQueues();
-    if (on('cleanNav')) navTitles();
+    if (S && S.cleanFaceit) {
+      if (on('cleanQueues')) renameQueues();
+      if (on('cleanNav')) navTitles();
+    }
     navToggle();
+    fit();
   }
   const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(tick); } };
 
-  let mo = null;
-  function startObserver() {
-    if (mo || !document.body) return;
-    mo = new MutationObserver(schedule);
-    mo.observe(document.body, { childList: true, subtree: true });
-  }
+  const mo = new MutationObserver(schedule);
+  window.addEventListener('resize', scheduleFit);
 
   async function load() {
     S = await FZ.getSettings();
@@ -99,9 +142,11 @@
   }
 
   load().then(() => {
-    if (document.body) startObserver();
-    else document.addEventListener('DOMContentLoaded', startObserver, { once: true });
+    const start = () => { FZ.observeBody(mo, { childList: true, subtree: true }); schedule(); };
+    if (document.body) start();
+    else document.addEventListener('DOMContentLoaded', start, { once: true });
   });
+  FZ.bus.addEventListener('body', schedule);
 
   ext.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.settings) load();
