@@ -2,7 +2,7 @@
    Сама чистка — CSS в styles.css (классы fz-clean-* на <html>); здесь только классы,
    короткие названия типов матча, подсказки у иконок и кнопка сворачивания панели. */
 (() => {
-  const FZ = window.FZ;
+  const FZ = globalThis.FZ;
   if (!FZ || FZ.cleanLoaded) return;
   FZ.cleanLoaded = true;
   const ext = FZ.ext;
