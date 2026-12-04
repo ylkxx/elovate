@@ -90,7 +90,7 @@
         body = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${darker(c, 0.55)}"/></linearGradient></defs>
           <polygon points="16,1.5 29.5,16 16,30.5 2.5,16" fill="url(#${id})"/>
           <polygon points="16,1.5 29.5,16 16,16" fill="#fff" opacity=".12"/>
-          ${text('#fff', 'stroke="rgba(0,0,0,.45)" stroke-width=".7"')}`;
+          ${text(ink(c), ink(c) === '#fff' ? 'stroke="rgba(0,0,0,.45)" stroke-width=".7"' : '')}`;
         break;
       case 'shield':
         body = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lighter(c, 0.15)}"/><stop offset="1" stop-color="${darker(c, 0.5)}"/></linearGradient></defs>
