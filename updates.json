@@ -1,7 +1,12 @@
 {
   "addons": {
     "faceit-zen-plus@local.dev": {
-      "updates": []
+      "updates": [
+        {
+          "version": "2.1.0",
+          "update_link": "https://github.com/ylkxx/elovate/releases/download/v2.1.0/elovate-2.1.0.xpi"
+        }
+      ]
     }
   }
 }
