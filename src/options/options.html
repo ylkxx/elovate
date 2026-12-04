@@ -10,13 +10,14 @@
 <body>
   <div id="fz-bg"></div>
   <aside class="nav">
-    <div class="logo"><img src="../icons/logo.webp" alt="" width="44" height="44"><div><b>Elovate</b><small>для FACEIT · v2.0</small></div></div>
+    <div class="logo"><img src="../icons/logo.webp" alt="" width="44" height="44"><div><b>Elovate</b><small>для FACEIT · v2.2</small></div></div>
     <a href="#main" class="active">Основное</a>
     <a href="#stats">Статистика</a>
     <a href="#bg">Фон</a>
     <a href="#theme">Тема</a>
     <a href="#levels">Иконки уровней</a>
     <a href="#veto">Автобан карт</a>
+    <a href="#clean">Чистый фейсит</a>
     <a href="#extra">Дополнительно</a>
     <div class="saved" id="saved">✓ Сохранено</div>
   </aside>
@@ -198,6 +199,18 @@
         <ol class="veto-list" id="vetoList"></ol>
       </div>
       <p class="hint">Умный режим банит карту с наибольшей разницей WR в пользу соперника (нужен твой ник). Когда ход не твой — ничего не нажимается. Используй автоклик на свой риск.</p>
+    </section>
+
+    <!-- ЧИСТЫЙ ФЕЙСИТ -->
+    <section id="clean" class="card">
+      <h2>Чистый фейсит</h2>
+      <label class="switch"><input type="checkbox" data-key="cleanFaceit"><i></i><b>Чистый фейсит</b> — убрать лишнее со страницы «Играть»</label>
+      <div class="sub" id="cleanSub">
+        <label class="switch"><input type="checkbox" data-key="cleanHeader"><i></i>Шапка без миссий и сезонной медали, шкала уровня на всю ширину</label>
+        <label class="switch"><input type="checkbox" data-key="cleanQueues"><i></i>Типы матча — три кнопки «Стандартный», «Супер матч», «Премиум» без описаний</label>
+        <label class="switch"><input type="checkbox" data-key="cleanLadders"><i></i>Убрать раздел «Ладдеры»</label>
+        <label class="switch"><input type="checkbox" data-key="cleanNav"><i></i>Сворачиваемая левая панель (кнопка ‹ у логотипа, остаются только иконки)</label>
+      </div>
     </section>
 
     <!-- ДОП -->

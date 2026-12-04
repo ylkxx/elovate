@@ -110,3 +110,6 @@ button.danger { background: rgba(255,91,107,.18); color: #ff5b6b; }
   body { grid-template-columns: 1fr; } .nav { display: none; }
   .grid2, .grid3, .colors, .presets, .lvl-styles { grid-template-columns: 1fr 1fr; } .lvl-custom { grid-template-columns: repeat(5, 1fr); }
 }
+
+.sub { margin: 4px 0 0 18px; padding-left: 14px; border-left: 2px solid rgba(255,255,255,.08); transition: opacity .2s; }
+.sub.off { opacity: .45; pointer-events: none; }

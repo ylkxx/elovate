@@ -142,6 +142,8 @@
       else if (document.activeElement !== el) el.value = v ?? '';
       updateOutput(el);
     }
+    const sub = $('#cleanSub');
+    if (sub) sub.classList.toggle('off', !S.cleanFaceit);
   }
   for (const el of $$('[data-key]')) {
     const k = el.dataset.key;
@@ -151,6 +153,7 @@
       if (isNum) v = +v;
       if (typeof v === 'string') v = v.trim();
       updateOutput(el);
+      if (k === 'cleanFaceit' && $('#cleanSub')) $('#cleanSub').classList.toggle('off', !v);
       if (k === 'myNickname') return save({ myNickname: v, nickAuto: false });
       if (el.type === 'range') {
         S[k] = v;
