@@ -76,8 +76,13 @@
         const el = n.parentElement;
         if (el && el.childNodes.length === 1 && !el.classList.contains('fz-zero-iconly')) {
           el.classList.add('fz-zero-iconly');
-          const chip = el.parentElement;
-          if (chip && !chip.title) chip.title = v;
+          // если подпись — единственное в своей обёртке, прячем обёртку целиком и ужимаем бейдж
+          let pill = el.parentElement;
+          if (pill && pill.children.length === 1 && pill.parentElement) {
+            pill.classList.add('fz-zero-iconwrap');
+            pill = pill.parentElement;
+          }
+          if (pill) { pill.classList.add('fz-zero-iconpill'); if (!pill.title) pill.title = v; }
         }
         continue;
       }
@@ -96,7 +101,8 @@
   function unretext() {
     for (const n of retexted) if (n.__fzOrig != null) { n.nodeValue = n.__fzOrig; n.__fzOrig = null; }
     retexted.clear();
-    document.querySelectorAll('.fz-zero-iconly').forEach((el) => el.classList.remove('fz-zero-iconly'));
+    for (const c of ['fz-zero-iconly', 'fz-zero-iconwrap', 'fz-zero-iconpill'])
+      document.querySelectorAll('.' + c).forEach((el) => el.classList.remove(c));
   }
 
   /* подсказки у иконок в свёрнутой панели */

@@ -436,6 +436,8 @@ html.fz-zero [class*="PartyControl__Root"] :is(button, div[class]) { border-radi
 html.fz-zero [class*="PartyControl__Root"] button { min-height: 28px !important; height: 28px !important; }
 
 html.fz-zero .fz-zero-iconly { display: none !important; }
+html.fz-zero .fz-zero-iconwrap { display: none !important; }
+html.fz-zero .fz-zero-iconpill { padding-left: 6px !important; padding-right: 6px !important; gap: 0 !important; min-width: 0 !important; }
 
 /* карточки игроков — меньше, ровный шаг */
 html.fz-zero [class*="styles__CardContainer"]:has([class*="Party__StyledPlayerCard"]) { zoom: .76; gap: 14px !important; }
@@ -448,9 +450,10 @@ html.fz-zero [class*="PlayBarTabNavigationItem__StyledText"], html.fz-zero [clas
 html.fz-zero [class*="PlayBarTabNavigationItem__StyledIcon"] { width: 18px !important; height: 18px !important; }
 html.fz-zero [class*="PlayBarTabNavigationItem__StyledIcon"] svg { width: 18px !important; height: 18px !important; }
 html.fz-zero [class*="PlayBarTabNavigation__Bar"] { min-height: 0 !important; }
-html.fz-zero [class*="_panelButton"] { height: 30px !important; min-height: 0 !important; border-radius: var(--zr) !important; font-size: 12px !important; padding: 0 12px 0 6px !important; gap: 2px !important; align-items: center !important; }
-html.fz-zero [class*="_panelButton"] > span { height: auto !important; display: flex !important; align-items: center !important; line-height: 16px !important; }
-html.fz-zero [class*="_panelButton"] > span:first-child { width: 24px !important; justify-content: center !important; }
+html.fz-zero button[class*="_panelButton"] { height: 30px !important; min-height: 0 !important; border-radius: var(--zr) !important; font-size: 12px !important; padding: 0 12px 0 6px !important; gap: 2px !important; align-items: center !important; }
+html.fz-zero button[class*="_panelButton"] > span { height: auto !important; display: flex !important; align-items: center !important; line-height: 16px !important; }
+html.fz-zero button[class*="_panelButton"] > span:first-child { width: 24px !important; justify-content: center !important; }
+html.fz-zero button[class*="_panelButton"] > span:first-child svg { width: 18px !important; height: 18px !important; flex-shrink: 0 !important; }
 
 /* кнопка старта */
 html.fz-zero [class*="PlayButtonSlot"] [class*="PlayButtonWrapper"],
