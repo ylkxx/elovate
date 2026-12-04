@@ -77,7 +77,8 @@
   }
 
   FZ.activeTheme = () => (S && S.themeEnabled ? S.theme : FZ.PRESET_THEMES.faceit);
-  FZ.lvl = (level, size = 22) => {
+  FZ.lvl = (level, size = 22, elo = 0) => {
+    if (elo) level = FZ.dispLevel(level, elo); // 2001+ Elo → расширенный уровень 10–20
     const style = S && S.levelIconsEnabled ? S.levelStyle : 'ring';
     return FZ.levelSvg(level, style, size, style === 'custom' ? lvlMedia : null);
   };

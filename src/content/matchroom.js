@@ -494,7 +494,7 @@
 
     playerHtml(p) {
       if (p.error) {
-        return `<div class="fz-prow"><div class="fz-prow-top">${p.level ? FZ.lvl(p.level, 22) : ''}<span class="fz-nick">${FZ.esc(p.nickname)}</span><span class="fz-muted">нет данных</span></div></div>`;
+        return `<div class="fz-prow"><div class="fz-prow-top">${p.level ? FZ.lvl(p.level, 22, p.elo) : ''}<span class="fz-nick">${FZ.esc(p.nickname)}</span><span class="fz-muted">нет данных</span></div></div>`;
       }
       const r = p.recent || {};
       const next = p.elo ? FZ.nextLevel(p.elo) : null;
@@ -504,7 +504,7 @@
         <summary>
           <div class="fz-prow-top">
             <img class="fz-ava" src="${FZ.esc(p.avatar || '')}" alt="" loading="lazy">
-            ${FZ.lvl(p.level || 1, 22)}
+            ${FZ.lvl(p.level || 1, 22, p.elo)}
             <a class="fz-nick" href="${FZ.link('/players/' + encodeURIComponent(p.nickname))}" target="_blank">${FZ.esc(p.nickname)}</a>
             <span class="fz-ps-tags">${this.tagsHtml(p)}</span>
             <span class="fz-elo">${p.elo || '—'}${next ? `<small>+${next.need} до ${next.level}</small>` : ''}</span>

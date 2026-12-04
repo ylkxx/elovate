@@ -155,8 +155,8 @@
       if (host.nextElementSibling && host.nextElementSibling.classList.contains('fz-elo-chip')) return;
       const next = FZ.nextLevel(p.elo), prev = FZ.prevLevel(p.elo);
       const lvl = FZ.levelFromElo(p.elo);
-      const band = FZ.LEVELS[lvl - 1];
-      const prog = lvl < 10 ? Math.round(((p.elo - band[1]) / (band[2] - band[1])) * 100) : 100;
+      const band = FZ.band(lvl);
+      const prog = band[2] !== Infinity ? Math.round(((p.elo - band[1]) / (band[2] - band[1])) * 100) : 100;
       const chip = FZ.h(`<span class="fz-root fz-elo-chip" title="Elovate">
         ${next ? `<b class="fz-good">+${next.need}</b> до ${next.level} lvl` : '<b>MAX</b>'}
         ${prev ? `<span class="fz-muted">· запас ${prev.buffer}</span>` : ''}
@@ -192,9 +192,9 @@
 
     summaryHtml(p, inline) {
       const r = p.recent || {};
-      const lvl = p.level || 1;
-      const band = FZ.LEVELS[lvl - 1];
-      const prog = p.elo && lvl < 10 ? ((p.elo - band[1]) / (band[2] - band[1])) * 100 : 100;
+      const lvl = p.elo ? FZ.dispLevel(p.level || 1, p.elo) : p.level || 1;
+      const band = FZ.band(lvl);
+      const prog = p.elo && band[2] !== Infinity ? ((p.elo - band[1]) / (band[2] - band[1])) * 100 : 100;
       const next = p.elo ? FZ.nextLevel(p.elo) : null;
       const prev = p.elo ? FZ.prevLevel(p.elo) : null;
       const age = p.activated ? Math.floor((Date.now() - p.activated) / 864e5) : null;

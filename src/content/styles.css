@@ -507,3 +507,19 @@ html.fz-zero [class*="PlayButtonSlot"] [class*="ButtonContainer"] { height: var(
 html.fz-zero [class*="PlayButtonSlot"] button { height: var(--zh-play) !important; min-width: 240px !important; font-size: 14px !important; letter-spacing: .1em !important; }
 html.fz-zero [class*="PlayButtonSlot"] button * { font-size: 14px !important; }
 html.fz-zero [class*="PlayButtonSlot"] [class*="EndButtonWrapper"] { height: var(--zh-play) !important; width: var(--zh-play) !important; }
+
+/* ================= Уровни выше 10 ================= */
+.fz-xl-hide { display: none !important; }
+.fz-xl { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; vertical-align: middle; line-height: 0; }
+.fz-xl > svg, .fz-xl > img { width: 100%; height: 100%; }
+[class*="widgetContainer"] > .fz-xl { width: 106px !important; height: 106px !important; align-self: center !important; justify-self: center !important; }
+html.fz-zero [class*="widgetContainer"] > .fz-xl { width: 56px !important; height: 56px !important; }
+/* полоска Elo для 10+ в шапке «Играть» */
+.fz-xp { display: flex; flex-direction: column; gap: 4px; width: 100%; margin-top: 8px; }
+.fz-xp-track { height: 10px; border-radius: 6px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.fz-xp-track > i { display: block; height: 100%; border-radius: inherit; box-shadow: 0 0 10px rgba(255, 255, 255, .08); transition: width .6s ease; }
+.fz-xp-labels { display: flex; justify-content: space-between; font-size: 11px; line-height: 14px; color: rgba(255, 255, 255, .5); font-variant-numeric: tabular-nums; }
+.fz-xp-mid { color: rgba(255, 255, 255, .78); }
+html.fz-zero .fz-xp { margin-top: 4px; gap: 2px; }
+html.fz-zero .fz-xp-track { height: 4px; }
+html.fz-zero .fz-xp-labels { font-size: 10px; }
