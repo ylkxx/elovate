@@ -21,6 +21,10 @@
         {
           "version": "2.4.0",
           "update_link": "https://github.com/ylkxx/elovate/releases/download/v2.4.0/elovate-2.4.0.xpi"
+        },
+        {
+          "version": "2.5.0",
+          "update_link": "https://github.com/ylkxx/elovate/releases/download/v2.5.0/elovate-2.5.0.xpi"
         }
       ]
     }
