@@ -376,8 +376,11 @@ html.fz-clean-ladders [class*="Ladders__HeaderContainer"],
 html.fz-clean-ladders [class*="Ladders__Container"] { display: none !important; }
 
 /* страница «Играть»: содержимое по центру экрана (масштаб подбирает clean.js) */
-html.fz-clean-center [class*="Matchmaking__BackgroundHolder"] { min-height: 100% !important; display: flex !important; flex-direction: column !important; justify-content: center !important; box-sizing: border-box !important; }
-html.fz-clean-center [class*="Matchmaking__BackgroundHolder"] > [class*="LayoutGrid"] { flex: 0 0 auto !important; }
+html.fz-clean-center [class*="Matchmaking__BackgroundHolder"] { min-height: 100% !important; display: flex !important; flex-direction: column !important; box-sizing: border-box !important; }
+/* распорки сверху и снизу, а не justify-content: на маленьком экране верх не уезжает за край, просто появляется прокрутка */
+html.fz-clean-center [class*="Matchmaking__BackgroundHolder"]::before,
+html.fz-clean-center [class*="Matchmaking__BackgroundHolder"]::after { content: ''; display: block; flex: 1 1 0; }
+html.fz-clean-center [class*="Matchmaking__BackgroundHolder"] > * { flex-shrink: 0 !important; }
 
 /* левая панель: свёрнута до иконок; колонку сетки сужаем, чтобы центральная часть заняла всё место */
 @media (min-width: 768px) {

@@ -101,7 +101,12 @@
       ro.observe(grid);
     }
     const cur = parseFloat(bh.style.zoom) || 1;
-    const natH = grid.getBoundingClientRect().height / cur;
+    let natH = 0; // высота всего, что в потоке: плашка очереди + сетка
+    for (const c of bh.children) {
+      const p = getComputedStyle(c).position;
+      if (p !== 'absolute' && p !== 'fixed') natH += c.getBoundingClientRect().height;
+    }
+    natH /= cur;
     const natW = play.getBoundingClientRect().width / cur;
     const W = box.clientWidth, H = box.clientHeight;
     if (!natH || !natW || !W || !H) return;
