@@ -5,6 +5,10 @@
         {
           "version": "2.1.0",
           "update_link": "https://github.com/ylkxx/elovate/releases/download/v2.1.0/elovate-2.1.0.xpi"
+        },
+        {
+          "version": "2.2.0",
+          "update_link": "https://github.com/ylkxx/elovate/releases/download/v2.2.0/elovate-2.2.0.xpi"
         }
       ]
     }
