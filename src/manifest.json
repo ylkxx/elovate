@@ -1,0 +1,84 @@
+{
+  "manifest_version": 2,
+  "name": "Elovate — статистика и стиль для FACEIT",
+  "version": "2.1.0",
+  "description": "Статистика игроков прямо в матчруме FACEIT, Elo ± за матч, пати, матчи с/против игрока, автобан карт и автоконнект, анимированные фоны, темы по цветам картинки и свои иконки уровней.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "faceit-zen-plus@local.dev",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      },
+      "update_url": "https://raw.githubusercontent.com/ylkxx/elovate/main/updates.json"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "notifications",
+    "menus",
+    "https://www.faceit.com/*",
+    "https://open.faceit.com/*"
+  ],
+  "background": {
+    "scripts": [
+      "lib/config.js",
+      "lib/common.js",
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.faceit.com/*"
+      ],
+      "js": [
+        "lib/config.js",
+        "lib/common.js",
+        "lib/levels.js",
+        "content/theme.js"
+      ],
+      "css": [
+        "content/styles.css"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.faceit.com/*"
+      ],
+      "js": [
+        "content/core.js",
+        "content/veto.js",
+        "content/matchroom.js",
+        "content/profile.js",
+        "content/session.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "browser_action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    },
+    "default_title": "Elovate"
+  },
+  "short_name": "Elovate"
+}

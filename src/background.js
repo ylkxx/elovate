@@ -1,0 +1,137 @@
+/* Elovate — background: запросы к FACEIT Data API v4 с кэшем, очередью и повтором при 429 */
+/* Работает и в Firefox (background scripts), и в Chrome/Opera (service worker MV3) */
+const ext = globalThis.browser || globalThis.chrome;
+const BASE = 'https://open.faceit.com/data/v4';
+const MAX_PARALLEL = 4;
+const mem = new Map();
+const inflight = new Map();
+const queue = [];
+let active = 0;
+
+function ttlFor(path) {
+  if (path.startsWith('/matches/')) return path.endsWith('/stats') ? 60 * 60e3 : 20e3;
+  if (/\/history|\/games\/cs2\/stats/.test(path)) return 5 * 60e3;
+  if (/\/stats\/cs2/.test(path)) return 10 * 60e3;
+  if (path.startsWith('/players')) return 2 * 60e3;
+  return 60e3;
+}
+
+function schedule(fn) {
+  return new Promise((resolve, reject) => {
+    queue.push({ fn, resolve, reject });
+    pump();
+  });
+}
+function pump() {
+  while (active < MAX_PARALLEL && queue.length) {
+    const job = queue.shift();
+    active++;
+    job.fn().then(job.resolve, job.reject).finally(() => {
+      active--;
+      pump();
+    });
+  }
+}
+
+function httpErr(msg, status) {
+  const e = new Error(msg);
+  e.status = status;
+  return e;
+}
+
+async function getKey() {
+  const { settings } = await ext.storage.local.get('settings');
+  return ((settings && settings.apiKey) || '').trim() || (globalThis.FZ && FZ.BUILTIN_KEY) || '';
+}
+
+async function doFetch(path, key, attempt = 0) {
+  if (!key) throw httpErr('NO_KEY', 0);
+  const r = await fetch(BASE + path, {
+    headers: { Authorization: 'Bearer ' + key, Accept: 'application/json' },
+  });
+  if (r.status === 429) {
+    if (attempt < 4) {
+      await new Promise((res) => setTimeout(res, 1500 * (attempt + 1)));
+      return doFetch(path, key, attempt + 1);
+    }
+    throw httpErr('RATE_LIMIT', 429);
+  }
+  if (!r.ok) {
+    const code = r.status === 401 || r.status === 403 ? 'BAD_KEY' : r.status === 404 ? 'NOT_FOUND' : 'HTTP_' + r.status;
+    throw httpErr(code, r.status);
+  }
+  return r.json();
+}
+
+async function apiGet(path, fresh) {
+  const hit = mem.get(path);
+  if (!fresh && hit && hit.exp > Date.now()) return hit.data;
+  if (inflight.has(path)) return inflight.get(path);
+  const p = (async () => {
+    const key = await getKey();
+    const data = await schedule(() => doFetch(path, key));
+    mem.set(path, { data, exp: Date.now() + ttlFor(path) });
+    if (mem.size > 1500) {
+      const now = Date.now();
+      for (const [k, v] of mem) if (v.exp < now) mem.delete(k);
+    }
+    return data;
+  })().finally(() => inflight.delete(path));
+  inflight.set(path, p);
+  return p;
+}
+
+function handle(msg) {
+  switch (msg && msg.type) {
+    case 'api':
+      return apiGet(msg.path, !!msg.fresh).then(
+        (data) => ({ data }),
+        (e) => ({ error: e.message, status: e.status || 0 })
+      );
+    case 'testKey':
+      return doFetch('/games/cs2', (msg.key || '').trim() || (globalThis.FZ && FZ.BUILTIN_KEY) || '').then(
+        () => ({ ok: true }),
+        (e) => ({ ok: false, error: e.message })
+      );
+    case 'notify':
+      return Promise.resolve(
+        ext.notifications.create({
+          type: 'basic',
+          iconUrl: ext.runtime.getURL('icons/icon-96.png'),
+          title: msg.title || 'Elovate',
+          message: msg.message || '',
+        })
+      ).then(() => true, () => false);
+    case 'clearCache':
+      mem.clear();
+      return Promise.resolve(true);
+    case 'openOptions':
+      return Promise.resolve(ext.runtime.openOptionsPage()).then(() => true, () => false);
+  }
+  return null;
+}
+// sendResponse + return true — единый способ для Firefox и Chrome
+ext.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  const p = handle(msg);
+  if (!p) return false;
+  p.then(sendResponse, (e) => sendResponse({ error: String((e && e.message) || e) }));
+  return true;
+});
+
+/* ПКМ по иконке уровня на FACEIT → запомнить её вид (menus в Firefox, contextMenus в Chrome) */
+const menus = ext.menus || ext.contextMenus;
+if (menus) {
+  Promise.resolve(menus.removeAll()).finally(() => {
+    menus.create({
+      id: 'fz-mark-level',
+      title: 'Elovate: это иконка уровня',
+      contexts: ['all'],
+      documentUrlPatterns: ['https://www.faceit.com/*'],
+    });
+  });
+  menus.onClicked.addListener((info, tab) => {
+    if (info.menuItemId === 'fz-mark-level' && tab && tab.id != null) {
+      ext.tabs.sendMessage(tab.id, { type: 'markLevel', targetElementId: info.targetElementId }, { frameId: info.frameId || 0 });
+    }
+  });
+}
