@@ -32,19 +32,41 @@
     [1, 100, 500], [2, 501, 750], [3, 751, 900], [4, 901, 1050], [5, 1051, 1200],
     [6, 1201, 1350], [7, 1351, 1530], [8, 1531, 1750], [9, 1751, 2000], [10, 2001, Infinity],
   ];
-  FZ.levelFromElo = (elo) => {
-    for (const [l, , max] of FZ.LEVELS) if (elo <= max) return l;
-    return 10;
+  /* ---------- Уровни выше 10 ----------
+     FACEIT заканчивается на 10 (2001+). Elovate по желанию продолжает шкалу: 10 — первые
+     extStep Elo после 2001, дальше 11, 12 … до 20 (по умолчанию шаг 200 → 20 уровень с 4001 Elo). */
+  FZ.EXT_MAX = 20;
+  FZ.extOn = () => (FZ.S ? FZ.S.extLevels !== false : true);
+  FZ.extStep = () => Math.max(50, +(FZ.S && FZ.S.extStep) || 200);
+  FZ.maxLevel = () => (FZ.extOn() ? FZ.EXT_MAX : 10);
+  /* [уровень, от, до] для любого уровня с учётом настройки */
+  FZ.band = (l) => {
+    l = Math.max(1, l | 0);
+    if (l < 10) return FZ.LEVELS[l - 1];
+    if (!FZ.extOn()) return FZ.LEVELS[9];
+    const st = FZ.extStep();
+    const min = 2001 + (Math.min(l, FZ.EXT_MAX) - 10) * st;
+    return [l, min, l >= FZ.EXT_MAX ? Infinity : min + st - 1];
   };
+  FZ.levelFromElo = (elo) => {
+    for (const [l, , max] of FZ.LEVELS) {
+      if (l === 10) break;
+      if (elo <= max) return l;
+    }
+    if (!FZ.extOn()) return 10;
+    return Math.min(FZ.EXT_MAX, 10 + Math.floor((elo - 2001) / FZ.extStep()));
+  };
+  /* уровень для показа: родной уровень FACEIT, а для 2001+ Elo — расширенный */
+  FZ.dispLevel = (level, elo) => (elo > 2000 ? FZ.levelFromElo(elo) : level);
   FZ.nextLevel = (elo) => {
     const l = FZ.levelFromElo(elo);
-    if (l >= 10) return null;
-    return { level: l + 1, need: FZ.LEVELS[l][1] - elo };
+    if (l >= FZ.maxLevel()) return null;
+    return { level: l + 1, need: FZ.band(l + 1)[1] - elo };
   };
   FZ.prevLevel = (elo) => {
     const l = FZ.levelFromElo(elo);
     if (l <= 1) return null;
-    return { level: l - 1, buffer: elo - FZ.LEVELS[l - 1][1] + 1 };
+    return { level: l - 1, buffer: elo - FZ.band(l)[1] + 1 };
   };
 
   /* Приближённая формула Elo FACEIT: K≈50, при равном среднем Elo ±25 */
@@ -128,6 +150,9 @@
     cleanNav: true, // сворачиваемая левая панель
     navMini: true, // панель сейчас свёрнута
     zeroFaceit: false, // Faceit Zero: компактная минималистичная страница «Играть»
+    // уровни выше 10
+    extLevels: true, // продолжать шкалу после 10 уровня (11–20) и показывать полоску Elo у 10+
+    extStep: 200, // сколько Elo в одном расширенном уровне
   };
 
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
