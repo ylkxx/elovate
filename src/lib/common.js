@@ -127,6 +127,7 @@
     cleanCenter: true, // центровать и масштабировать страницу «Играть» под экран
     cleanNav: true, // сворачиваемая левая панель
     navMini: true, // панель сейчас свёрнута
+    zeroFaceit: false, // Faceit Zero: компактная минималистичная страница «Играть»
   };
 
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
