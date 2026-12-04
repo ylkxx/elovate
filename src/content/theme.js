@@ -783,12 +783,25 @@
     }
   }
   FZ.rescan = () => queue([document.body]);
+  /* Полная перепроверка: элементы, которые обработали слишком рано (стили FACEIT ещё не
+     догрузились), иначе так и остались бы непрозрачными до ручной смены настроек. Уже
+     перекрашенные элементы проход не трогает — их фон больше не «тёмный непрозрачный». */
+  FZ.refresh = () => { gen++; FZ.rescan(); };
 
   function startObserver() {
     const mo = new MutationObserver((muts) => {
       if (!anyActive()) return;
       const add = [];
       for (const m of muts) {
+        if (m.type === 'attributes' && m.attributeName === 'class') {
+          const t = m.target;
+          // React сменил класс (состояние кнопки, догрузка стилей) — перепроверяем этот узел
+          if (t.nodeType === 1 && !t.__fzSwap && !(t.classList && (t.classList.contains('fz-lvl-host') || t.classList.contains('fz-root')))) {
+            t.__fzGen = 0;
+            add.push(t);
+          }
+          continue;
+        }
         if (m.type === 'attributes' && m.target.__fzSwap) {
           const nl = +m.target.getAttribute('data-level');
           if (nl >= 1 && nl <= 10 && nl !== m.target.__fzSwap.lvl) {
@@ -813,7 +826,7 @@
       }
       if (add.length) queue(add);
     });
-    FZ.observeBody(mo, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-level'] });
+    FZ.observeBody(mo, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-level', 'class'] });
     FZ.bus.addEventListener('body', () => { revertAll(); FZ.rescan(); });
   }
 
@@ -843,7 +856,9 @@
     whenBody(() => {
       startObserver();
       FZ.rescan();
-      setTimeout(FZ.rescan, 2500); // догоняем ленивую отрисовку SPA
+      // догоняем ленивую отрисовку SPA и поздно догруженные стили FACEIT
+      for (const ms of [800, 2000, 4500, 9000]) setTimeout(FZ.refresh, ms);
+      window.addEventListener('load', () => setTimeout(FZ.refresh, 300), { once: true });
     });
   })();
 
