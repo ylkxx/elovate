@@ -1,0 +1,482 @@
+/* Elovate — страница настроек */
+(async () => {
+  const FZ = globalThis.FZ;
+  const ext = FZ.ext;
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  let S = await FZ.getSettings();
+  FZ.activeTheme = () => (S.themeEnabled ? S.theme : FZ.PRESET_THEMES.faceit);
+  let saveTimer = null;
+  let bgBlob = null;
+
+  const PRESETS = [
+    { id: 'aurora', name: 'Aurora', css: 'radial-gradient(circle at 20% 20%, #3ee6b5 0, transparent 45%), radial-gradient(circle at 80% 50%, #8b6cff 0, transparent 50%), #070b14' },
+    { id: 'sunset', name: 'Sunset flow', css: 'linear-gradient(120deg, #120a10, #ff6a3d, #ff3d8b, #120a10)' },
+    { id: 'particles', name: 'Particles', css: 'radial-gradient(circle at 30% 40%, #4da3ff55 0, transparent 30%), radial-gradient(circle at 70% 70%, #7cf0ff44 0, transparent 25%), #060a12' },
+    { id: 'synthwave', name: 'Synthwave', css: 'linear-gradient(#0b0618, #1a0b2e 60%, #ff3df2 61%, #0b0618 63%)' },
+    { id: 'matrix', name: 'Matrix', css: 'repeating-linear-gradient(90deg, #39ff7a22 0 2px, transparent 2px 14px), #030805' },
+  ];
+  const COLOR_KEYS = [
+    ['accent', 'Акцент'], ['accent2', 'Акцент 2'], ['bg', 'Фон'],
+    ['surface', 'Карточки'], ['text', 'Текст'], ['muted', 'Вторичный текст'],
+  ];
+
+  /* ---------- сохранение ---------- */
+  function flash() {
+    const s = $('#saved');
+    s.classList.add('show');
+    clearTimeout(s._t);
+    s._t = setTimeout(() => s.classList.remove('show'), 1200);
+  }
+  async function save(patch) {
+    S = await FZ.saveSettings(patch);
+    flash();
+    render();
+  }
+  function status(id, text, kind = '') {
+    const el = $(id);
+    el.textContent = text;
+    el.className = 'status ' + kind;
+  }
+  const readAsDataURL = (file) =>
+    new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.onerror = rej;
+      r.readAsDataURL(file);
+    });
+  const stripTheme = (t) => {
+    const { swatches, ...rest } = t;
+    return rest;
+  };
+
+  /* ---------- превью темы/фона прямо на странице настроек ---------- */
+  function applyVars() {
+    const t = S.themeEnabled ? S.theme : FZ.PRESET_THEMES.faceit;
+    const root = document.documentElement.style;
+    const rgb = (h) => {
+      const c = FZ.hexToRgb(h);
+      return `${c.r},${c.g},${c.b}`;
+    };
+    root.setProperty('--fz-accent', t.accent);
+    root.setProperty('--fz-accent-rgb', rgb(t.accent));
+    root.setProperty('--fz-accent2', t.accent2);
+    root.setProperty('--fz-bg', t.bg);
+    root.setProperty('--fz-bg-rgb', rgb(t.bg));
+    root.setProperty('--fz-surface', t.surface);
+    root.setProperty('--fz-surface-rgb', rgb(t.surface));
+    root.setProperty('--fz-text', t.text);
+    root.setProperty('--fz-muted', t.muted);
+    root.setProperty('--fz-surface-op', String(S.surfaceOpacity));
+    root.setProperty('--fz-dim', String(S.bgDim));
+    root.setProperty('--fz-blur', S.bgBlur + 'px');
+  }
+
+  let lastBgKey = '';
+  async function renderPreviewBg() {
+    const key = [S.bgEnabled, S.bgType, S.bgPreset, S.bgUrl, S.theme.accent, S.theme.accent2, S._mediaStamp].join('|');
+    if (key === lastBgKey) return;
+    lastBgKey = key;
+    const box = $('#fz-bg');
+    box.innerHTML = '';
+    box.className = '';
+    if (!S.bgEnabled) return;
+    let media = null;
+    if (S.bgType === 'preset') {
+      const p = PRESETS.find((x) => x.id === S.bgPreset);
+      media = document.createElement('div');
+      if (['aurora', 'sunset', 'synthwave'].includes(S.bgPreset)) {
+        media.className = 'fz-bg-media fz-preset fz-preset-' + S.bgPreset;
+        const n = S.bgPreset === 'aurora' ? 4 : S.bgPreset === 'synthwave' ? 2 : 0;
+        for (let i = 0; i < n; i++) {
+          const b = document.createElement('i');
+          b.className = 'fz-p' + i;
+          media.appendChild(b);
+        }
+      } else {
+        media.className = 'fz-bg-media';
+        media.style.background = p ? p.css : '';
+      }
+    } else {
+      let src = '', mime = '';
+      if (S.bgType === 'upload') {
+        const m = await FZ.getMedia('bg');
+        if (m) {
+          if (bgBlob) URL.revokeObjectURL(bgBlob);
+          bgBlob = URL.createObjectURL(await (await fetch(m.data)).blob());
+          src = bgBlob;
+          mime = m.mime;
+        }
+      } else {
+        src = S.bgUrl;
+        mime = /\.(mp4|webm|ogv|mov)(\?|#|$)/i.test(src) ? 'video/*' : 'image/*';
+      }
+      if (src) {
+        if (mime.startsWith('video')) {
+          media = document.createElement('video');
+          Object.assign(media, { muted: true, loop: true, autoplay: true, src });
+        } else {
+          media = document.createElement('div');
+          media.style.backgroundImage = `url("${src.replace(/"/g, '%22')}")`;
+        }
+        media.classList.add('fz-bg-media');
+      }
+    }
+    if (media) box.appendChild(media);
+    const dim = document.createElement('div');
+    dim.className = 'fz-bg-dim';
+    box.appendChild(dim);
+  }
+
+  /* ---------- общий биндинг полей ---------- */
+  function updateOutput(el) {
+    const o = $('#o-' + el.dataset.key);
+    if (!o) return;
+    const v = +el.value;
+    o.textContent = ['bgBlur', 'glassBlur'].includes(el.dataset.key) ? v + 'px' : Math.round(v * 100) + '%';
+  }
+  function fillInputs() {
+    for (const el of $$('[data-key]')) {
+      const v = S[el.dataset.key];
+      if (el.type === 'checkbox') el.checked = !!v;
+      else if (document.activeElement !== el) el.value = v ?? '';
+      updateOutput(el);
+    }
+  }
+  for (const el of $$('[data-key]')) {
+    const k = el.dataset.key;
+    const isNum = 'num' in el.dataset;
+    el.addEventListener(el.type === 'range' ? 'input' : 'change', () => {
+      let v = el.type === 'checkbox' ? el.checked : el.value;
+      if (isNum) v = +v;
+      if (typeof v === 'string') v = v.trim();
+      updateOutput(el);
+      if (k === 'myNickname') return save({ myNickname: v, nickAuto: false });
+      if (el.type === 'range') {
+        S[k] = v;
+        applyVars();
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => save({ [k]: v }), 250);
+      } else save({ [k]: v });
+    });
+  }
+
+  /* ---------- основное ---------- */
+  $('#showKey').onclick = () => {
+    const i = $('#apiKey');
+    i.type = i.type === 'password' ? 'text' : 'password';
+  };
+  $('#testKey').onclick = async () => {
+    const key = $('#apiKey').value.trim();
+    if (!key && !FZ.BUILTIN_KEY) return status('#keyStatus', 'Вставь ключ', 'err');
+    status('#keyStatus', 'Проверяю…');
+    await save({ apiKey: key });
+    const r = await ext.runtime.sendMessage({ type: 'testKey', key });
+    status('#keyStatus', r.ok ? (key ? '✓ Твой ключ работает' : '✓ Встроенный ключ работает') : `✗ Не работает (${r.error})`, r.ok ? 'ok' : 'err');
+  };
+  $('#testNick').onclick = async () => {
+    const nick = $('#myNickname').value.trim();
+    if (!nick) return;
+    await save({ myNickname: nick, nickAuto: false });
+    status('#nickStatus', 'Ищу…');
+    try {
+      const p = await FZ.api(`/players?nickname=${encodeURIComponent(nick)}`);
+      const g = (p.games && p.games.cs2) || {};
+      $('#nickStatus').innerHTML = `<span class="ok">✓</span> ${FZ.levelSvg(g.skill_level || 1, 'ring', 20)} <b>${FZ.esc(p.nickname)}</b> · ${g.faceit_elo || '—'} Elo`;
+      $('#nickStatus').className = 'status';
+      if (p.nickname !== nick) save({ myNickname: p.nickname });
+    } catch (e) {
+      status('#nickStatus', e.message === 'NOT_FOUND' ? '✗ Игрок не найден' : '✗ ' + e.message, 'err');
+    }
+  };
+
+  /* ---------- фон ---------- */
+  $('#presets').innerHTML = PRESETS.map(
+    (p) => `<button type="button" class="preset" data-preset="${p.id}"><span style="background:${p.css}"></span>${p.name}</button>`
+  ).join('');
+  $('#presets').onclick = (e) => {
+    const b = e.target.closest('[data-preset]');
+    if (!b) return;
+    const id = b.dataset.preset;
+    const patch = { bgPreset: id, bgType: 'preset', bgEnabled: true };
+    if (S.themeMode === 'auto' && FZ.PRESET_THEMES[id]) {
+      patch.theme = { ...FZ.PRESET_THEMES[id] };
+      patch.themeSwatches = [];
+    }
+    save(patch);
+  };
+  $('#bgTypeSeg').onclick = (e) => {
+    const b = e.target.closest('[data-type]');
+    if (b) save({ bgType: b.dataset.type });
+  };
+
+  async function autoThemeFrom(src, kind) {
+    try {
+      const t = await FZ.extractTheme(src, kind);
+      return { theme: stripTheme(t), themeSwatches: t.swatches };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function handleBgFile(file) {
+    if (!file) return;
+    if (file.size > 60 * 1024 * 1024) return status('#bgStatus', 'Файл больше 60 МБ — возьми полегче', 'err');
+    status('#bgStatus', 'Сохраняю файл…');
+    const data = await readAsDataURL(file);
+    await FZ.setMedia('bg', { data, mime: file.type, name: file.name });
+    const patch = { bgType: 'upload', bgEnabled: true, _mediaStamp: Date.now() };
+    let themed = false;
+    if (S.themeMode === 'auto') {
+      const t = await autoThemeFrom(data, file.type.startsWith('video') ? 'video' : 'image');
+      if (t) {
+        Object.assign(patch, t);
+        themed = true;
+      }
+    }
+    await save(patch);
+    status('#bgStatus', `✓ Фон «${file.name}» сохранён${themed ? ' · тема подобрана под картинку' : ''}`, 'ok');
+  }
+  $('#bgFile').onchange = (e) => handleBgFile(e.target.files[0]);
+  const drop = $('#drop');
+  drop.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    drop.classList.add('over');
+  });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    handleBgFile(e.dataTransfer.files[0]);
+  });
+
+  $('#applyUrl').onclick = async () => {
+    const url = $('#bgUrl').value.trim();
+    if (!/^https?:\/\//i.test(url)) return status('#bgStatus', 'Нужна ссылка http(s)://', 'err');
+    const patch = { bgUrl: url, bgType: 'url', bgEnabled: true };
+    let note = '';
+    if (S.themeMode === 'auto') {
+      const t = await autoThemeFrom(url, /\.(mp4|webm|ogv|mov)(\?|#|$)/i.test(url) ? 'video' : 'image');
+      if (t) Object.assign(patch, t);
+      else note = ' · цвета не извлечь (сайт не даёт CORS) — для автотемы загрузи файл';
+    }
+    await save(patch);
+    status('#bgStatus', '✓ Фон по ссылке применён' + note, note ? '' : 'ok');
+  };
+
+  async function renderMediaPrev() {
+    const m = await FZ.getMedia('bg');
+    const box = $('#mediaPrev');
+    if (!m) {
+      box.innerHTML = '';
+      return;
+    }
+    const isV = (m.mime || '').startsWith('video');
+    box.innerHTML = `<div class="mp-thumb"></div><div><b></b><small>${isV ? 'видео' : 'изображение'} · ${(m.data.length * 0.75 / 1048576).toFixed(1)} МБ</small></div><button type="button" class="ghost" id="delMedia">Удалить</button>`;
+    box.querySelector('b').textContent = m.name || 'файл';
+    const th = box.querySelector('.mp-thumb');
+    if (isV) {
+      const v = document.createElement('video');
+      Object.assign(v, { muted: true, loop: true, autoplay: true, src: bgBlob || m.data });
+      th.appendChild(v);
+    } else th.style.backgroundImage = `url("${m.data}")`;
+    $('#delMedia').onclick = async () => {
+      await FZ.setMedia('bg', null);
+      save({ bgType: 'preset', _mediaStamp: Date.now() });
+    };
+  }
+
+  /* ---------- тема ---------- */
+  $('#colors').innerHTML = COLOR_KEYS.map(
+    ([k, n]) => `<label class="color"><input type="color" data-color="${k}"><span>${n}</span><code></code></label>`
+  ).join('');
+  $('#colors').addEventListener('input', (e) => {
+    const k = e.target.dataset.color;
+    if (!k) return;
+    S.theme[k] = e.target.value;
+    applyVars();
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => save({ theme: { [k]: e.target.value }, themeMode: 'manual' }), 200);
+  });
+  $('#themePresets').innerHTML = Object.entries(FZ.PRESET_THEMES)
+    .map(([id, t]) => `<button type="button" data-theme="${id}" style="--a:${t.accent};--b:${t.accent2};--c:${t.bg}"><i></i>${id}</button>`)
+    .join('');
+  $('#themePresets').onclick = (e) => {
+    const b = e.target.closest('[data-theme]');
+    if (b) save({ theme: { ...FZ.PRESET_THEMES[b.dataset.theme] }, themeMode: 'manual' });
+  };
+  $('#swatches').onclick = (e) => {
+    const b = e.target.closest('[data-sw]');
+    if (!b) return;
+    const hsl = FZ.rgbToHsl(FZ.hexToRgb(b.dataset.sw));
+    const c = FZ.hslHex(hsl.h, Math.max(0.55, hsl.s), Math.max(0.5, Math.min(0.66, hsl.l)));
+    save({ theme: { [e.shiftKey ? 'accent2' : 'accent']: c }, themeMode: 'manual' });
+  };
+  $('#themeFile').onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const data = await readAsDataURL(f);
+    const t = await autoThemeFrom(data, f.type.startsWith('video') ? 'video' : 'image');
+    if (t) save({ ...t, themeMode: 'manual' });
+  };
+
+  /* ---------- уровни ---------- */
+  function renderLevels(custom) {
+    $('#lvlStyles').innerHTML = FZ.LEVEL_STYLES.map((st) => {
+      const icons = Array.from({ length: 10 }, (_, i) =>
+        FZ.levelSvg(i + 1, st.id === 'custom' ? 'ring' : st.id, 30, st.id === 'custom' ? custom : null)
+      ).join('');
+      return `<button type="button" class="lvl-style ${S.levelStyle === st.id ? 'active' : ''}" data-style="${st.id}"><b>${st.name}${st.theme ? ' <span class="badge">🎨 от темы</span>' : ''}</b><div>${icons}</div></button>`;
+    }).join('');
+    $('#customLvlPane').style.display = S.levelStyle === 'custom' ? '' : 'none';
+    $('#lvlCustom').innerHTML = Array.from({ length: 10 }, (_, i) => {
+      const l = i + 1;
+      return `<label class="lvl-slot">${FZ.levelSvg(l, 'ring', 40, custom)}<input type="file" accept="image/*" data-lvl="${l}"><span>${l}</span>${custom[l] ? `<button type="button" data-del="${l}">×</button>` : ''}</label>`;
+    }).join('');
+    const tp = $('#tpLvl');
+    if (tp) tp.innerHTML = FZ.levelSvg(8, S.levelStyle, 22, S.levelStyle === 'custom' ? custom : null);
+  }
+  $('#lvlStyles').onclick = (e) => {
+    const b = e.target.closest('[data-style]');
+    if (b) save({ levelStyle: b.dataset.style, levelIconsEnabled: true });
+  };
+  async function shrink(file) {
+    if (/gif|svg/.test(file.type) && file.size < 1.5 * 1048576) return readAsDataURL(file);
+    const url = await readAsDataURL(file);
+    const img = await new Promise((r, j) => {
+      const i = new Image();
+      i.onload = () => r(i);
+      i.onerror = j;
+      i.src = url;
+    });
+    const c = document.createElement('canvas');
+    const k = Math.min(1, 128 / Math.max(img.width, img.height));
+    c.width = Math.round(img.width * k);
+    c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/png');
+  }
+  $('#lvlCustom').addEventListener('change', async (e) => {
+    const l = e.target.dataset.lvl;
+    const f = e.target.files && e.target.files[0];
+    if (!l || !f) return;
+    const custom = (await FZ.getMedia('lvl')) || {};
+    custom[l] = await shrink(f);
+    await FZ.setMedia('lvl', custom);
+    render();
+    flash();
+  });
+  $('#lvlCustom').addEventListener('click', async (e) => {
+    const l = e.target.dataset && e.target.dataset.del;
+    if (!l) return;
+    e.preventDefault();
+    const custom = (await FZ.getMedia('lvl')) || {};
+    delete custom[l];
+    await FZ.setMedia('lvl', Object.keys(custom).length ? custom : null);
+    render();
+  });
+
+  /* ---------- вето ---------- */
+  function vetoOrder() {
+    const order = (S.vetoOrder || []).filter((id) => FZ.MAPS.some((m) => m.id === id));
+    for (const m of FZ.MAPS) if (!order.includes(m.id)) order.push(m.id);
+    return order;
+  }
+  function renderVeto() {
+    $('#vetoList').innerHTML = vetoOrder()
+      .map((id, i) => `<li draggable="true" data-id="${id}"><span class="grip">⋮⋮</span><b>${i + 1}.</b> ${FZ.esc(FZ.mapName(id))}
+        <span class="arrows"><button type="button" data-mv="-1">▲</button><button type="button" data-mv="1">▼</button></span></li>`)
+      .join('');
+  }
+  $('#vetoList').onclick = (e) => {
+    const b = e.target.closest('[data-mv]');
+    if (!b) return;
+    const order = vetoOrder();
+    const id = b.closest('li').dataset.id;
+    const i = order.indexOf(id), j = i + +b.dataset.mv;
+    if (j < 0 || j >= order.length) return;
+    [order[i], order[j]] = [order[j], order[i]];
+    save({ vetoOrder: order });
+  };
+  let dragId = null;
+  $('#vetoList').addEventListener('dragstart', (e) => {
+    dragId = e.target.closest('li').dataset.id;
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  $('#vetoList').addEventListener('dragover', (e) => e.preventDefault());
+  $('#vetoList').addEventListener('drop', (e) => {
+    e.preventDefault();
+    const li = e.target.closest('li');
+    if (!li || !dragId) return;
+    const order = vetoOrder().filter((x) => x !== dragId);
+    order.splice(order.indexOf(li.dataset.id), 0, dragId);
+    dragId = null;
+    save({ vetoOrder: order });
+  });
+
+  /* ---------- доп. ---------- */
+  $('#exportBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify({ ...S, apiKey: '' }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'elovate-settings.json';
+    a.click();
+  };
+  $('#importFile').onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (!data.apiKey) delete data.apiKey;
+      await save(data);
+    } catch (err) {
+      alert('Не удалось прочитать файл: ' + err.message);
+    }
+  };
+  $('#clearCache').onclick = async () => {
+    await ext.runtime.sendMessage({ type: 'clearCache' });
+    flash();
+  };
+  $('#resetAll').onclick = async () => {
+    if (!confirm('Сбросить все настройки, фон и иконки?')) return;
+    await ext.storage.local.clear();
+    location.reload();
+  };
+
+  /* ---------- навигация ---------- */
+  const links = $$('.nav a');
+  const io = new IntersectionObserver(
+    (ents) => {
+      for (const en of ents) {
+        if (en.isIntersecting) links.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + en.target.id));
+      }
+    },
+    { rootMargin: '-40% 0px -55% 0px' }
+  );
+  $$('main section').forEach((s) => io.observe(s));
+
+  /* ---------- рендер ---------- */
+  async function render() {
+    fillInputs();
+    $('#keyNote').textContent = FZ.BUILTIN_KEY ? '— необязательно, встроенный ключ уже работает' : '';
+    if (S.nickAuto && S.myNickname) $('#nickStatus').textContent = `Определён автоматически: ${S.myNickname}`;
+    applyVars();
+    document.documentElement.classList.toggle('fz-has-bg', !!S.bgEnabled);
+    $$('#bgTypeSeg [data-type]').forEach((b) => b.classList.toggle('active', b.dataset.type === S.bgType));
+    $$('.pane[data-pane]').forEach((p) => (p.style.display = p.dataset.pane === S.bgType ? '' : 'none'));
+    $$('#presets [data-preset]').forEach((b) => b.classList.toggle('active', S.bgType === 'preset' && b.dataset.preset === S.bgPreset));
+    if (S.bgUrl && document.activeElement !== $('#bgUrl')) $('#bgUrl').value = S.bgUrl;
+    for (const inp of $$('[data-color]')) {
+      inp.value = S.theme[inp.dataset.color];
+      inp.parentElement.querySelector('code').textContent = S.theme[inp.dataset.color];
+    }
+    $('#swatches').innerHTML = (S.themeSwatches || []).length
+      ? S.themeSwatches.map((c) => `<button type="button" data-sw="${c}" style="background:${c}" title="${c}"></button>`).join('')
+      : '<span class="hint">Загрузи фон или картинку — тут появятся её цвета</span>';
+    renderLevels((await FZ.getMedia('lvl')) || {});
+    renderVeto();
+    renderMediaPrev();
+    renderPreviewBg();
+  }
+  render();
+})();
