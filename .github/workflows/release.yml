@@ -1,0 +1,65 @@
+# Выпуск новой версии: поднять "version" в src/manifest.json, закоммитить и запушить тег vX.Y.Z
+#   git tag v2.1.1 && git push origin v2.1.1
+# Нужны секреты репозитория (Settings → Secrets and variables → Actions):
+#   AMO_JWT_ISSUER, AMO_JWT_SECRET — ключи API с https://addons.mozilla.org/developers/addon/api/key/
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Version
+        id: v
+        run: echo "version=$(jq -r .version src/manifest.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Sign Firefox/Zen build on AMO (unlisted)
+        run: |
+          npx --yes web-ext@8 sign --source-dir src --artifacts-dir dist \
+            --channel unlisted --api-key "${{ secrets.AMO_JWT_ISSUER }}" --api-secret "${{ secrets.AMO_JWT_SECRET }}" \
+            --approval-timeout 900000
+          mv dist/*.xpi "dist/elovate-${{ steps.v.outputs.version }}.xpi"
+
+      - name: Build Chrome/Opera zip
+        run: |
+          python tools/build_chrome.py
+          (cd dist/chrome && zip -qr "../elovate-chrome-opera-${{ steps.v.outputs.version }}.zip" .)
+
+      - name: GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.version }}
+          name: Elovate ${{ steps.v.outputs.version }}
+          files: |
+            dist/elovate-${{ steps.v.outputs.version }}.xpi
+            dist/elovate-chrome-opera-${{ steps.v.outputs.version }}.zip
+
+      - name: Publish update for Zen/Firefox
+        run: |
+          V=${{ steps.v.outputs.version }}
+          python tools/add_update.py "$V" "https://github.com/${{ github.repository }}/releases/download/v$V/elovate-$V.xpi"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add updates.json
+          git commit -m "updates.json: $V" || echo "no changes"
+          git push origin HEAD:main
