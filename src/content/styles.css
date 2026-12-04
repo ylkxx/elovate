@@ -417,8 +417,8 @@ html.fz-zero [class*="Matchmaking__BackgroundHolder"] main[class*="Layout__Conta
 
 /* шапка: уровень, Elo, сезон, прогресс */
 html.fz-zero [class*="Header__Container"] { row-gap: 0 !important; }
-html.fz-zero [class*="Header__ComponentContainer"]:first-child [class*="widgetContainer"] { grid-template-columns: 56px minmax(0, 1fr) !important; column-gap: 14px !important; row-gap: 4px !important; align-items: center !important; }
-html.fz-zero [class*="Header__ComponentContainer"]:first-child [class*="widgetContainer"] > svg { width: 56px !important; height: 56px !important; }
+html.fz-zero [class*="Header__ComponentContainer"]:first-child [class*="widgetContainer"] { grid-template-columns: 56px minmax(0, 1fr) !important; grid-template-rows: auto auto !important; column-gap: 14px !important; row-gap: 4px !important; align-items: center !important; }
+html.fz-zero [class*="Header__ComponentContainer"]:first-child [class*="widgetContainer"] > svg { width: 56px !important; height: 56px !important; align-self: center !important; }
 html.fz-zero [class*="Header__ComponentContainer"]:first-child [class*="rowContainer"] { min-height: 0 !important; height: auto !important; gap: 6px !important; }
 html.fz-zero [class*="Header__ComponentContainer"]:first-child [class*="rowContainer"] :is(div, span, button):not(svg *) { font-size: 12px !important; }
 html.fz-zero [class*="Header__ComponentContainer"]:first-child [class*="eloValueRow"] [class*="_elo"] { font-size: 18px !important; line-height: 22px !important; }
@@ -435,6 +435,8 @@ html.fz-zero [class*="PartyControl__Root"] :is(span, button, div):not(svg *) { f
 html.fz-zero [class*="PartyControl__Root"] :is(button, div[class]) { border-radius: var(--zr) !important; }
 html.fz-zero [class*="PartyControl__Root"] button { min-height: 28px !important; height: 28px !important; }
 
+html.fz-zero .fz-zero-iconly { display: none !important; }
+
 /* карточки игроков — меньше, ровный шаг */
 html.fz-zero [class*="styles__CardContainer"]:has([class*="Party__StyledPlayerCard"]) { zoom: .76; gap: 14px !important; }
 html.fz-zero [class*="Party__StyledPlayerCard"], html.fz-zero [class*="Party__StyledPlayerCard"] > * { border-radius: 14px !important; }
@@ -446,8 +448,9 @@ html.fz-zero [class*="PlayBarTabNavigationItem__StyledText"], html.fz-zero [clas
 html.fz-zero [class*="PlayBarTabNavigationItem__StyledIcon"] { width: 18px !important; height: 18px !important; }
 html.fz-zero [class*="PlayBarTabNavigationItem__StyledIcon"] svg { width: 18px !important; height: 18px !important; }
 html.fz-zero [class*="PlayBarTabNavigation__Bar"] { min-height: 0 !important; }
-html.fz-zero [class*="_panelButton"] { height: 30px !important; min-height: 0 !important; border-radius: var(--zr) !important; font-size: 12px !important; padding: 0 12px !important; }
-html.fz-zero [class*="_panelButton"] svg { width: 16px !important; height: 16px !important; }
+html.fz-zero [class*="_panelButton"] { height: 30px !important; min-height: 0 !important; border-radius: var(--zr) !important; font-size: 12px !important; padding: 0 12px 0 6px !important; gap: 2px !important; align-items: center !important; }
+html.fz-zero [class*="_panelButton"] > span { height: auto !important; display: flex !important; align-items: center !important; line-height: 16px !important; }
+html.fz-zero [class*="_panelButton"] > span:first-child { width: 24px !important; justify-content: center !important; }
 
 /* кнопка старта */
 html.fz-zero [class*="PlayButtonSlot"] [class*="PlayButtonWrapper"],

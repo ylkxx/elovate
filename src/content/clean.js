@@ -19,11 +19,15 @@
     'премиум матч': 'Премиум',
   };
 
-  const on = (k) => !!(S && S.cleanFaceit && S[k] !== false);
+  const zero = () => !!(S && S.zeroFaceit);
+  // Faceit Zero включает в себя чистку шапки, режимов, ладдеров и центровку
+  const ZERO_IMPLIES = ['cleanHeader', 'cleanQueues', 'cleanLadders', 'cleanCenter'];
+  const on = (k) => !!(S && ((S.cleanFaceit && S[k] !== false) || (zero() && ZERO_IMPLIES.includes(k))));
   const navMini = () => on('cleanNav') && S.navMini !== false;
 
   function applyClasses() {
-    FZ.htmlClass('fz-clean', !!(S && S.cleanFaceit));
+    FZ.htmlClass('fz-clean', !!(S && (S.cleanFaceit || S.zeroFaceit)));
+    FZ.htmlClass('fz-zero', zero());
     FZ.htmlClass('fz-clean-header', on('cleanHeader'));
     FZ.htmlClass('fz-clean-queues', on('cleanQueues'));
     FZ.htmlClass('fz-clean-ladders', on('cleanLadders'));
@@ -39,6 +43,60 @@
       const name = QUEUE_NAMES[t.toLowerCase()] || t;
       if (l.dataset.fzName !== name) l.dataset.fzName = name;
     }
+  }
+
+  /* ---------- Faceit Zero: короткие подписи ----------
+     Меняем только текст узлов (nodeValue) — разметку React не трогаем; оригинал помним,
+     чтобы вернуть при выключении режима. React перерисует текст — наблюдатель поправит снова. */
+  const ZERO_TEXT = [
+    [/^Найти матч$/i, 'Играть'], [/^Find match$/i, 'Play'],
+    [/^Ожидание лидера$/i, 'Ждём лидера'], [/^Waiting for (?:the )?leader$/i, 'Waiting'],
+    [/^Тип матча$/i, 'Режим'], [/^Match type$/i, 'Mode'],
+    [/^Новая карта$/i, 'new'], [/^New map$/i, 'new'],
+    [/^Только лидер.*настройк.*$/i, 'Настройки меняет лидер'], [/^Only (?:the |your )?(?:party )?leader can .*$/i, 'Leader sets this'],
+    [/^Текущие матчи$/i, 'Матчи'], [/^Current matches$/i, 'Matches'],
+    [/^Игроки в очереди$/i, 'В очереди'], [/^Players in queue$/i, 'In queue'],
+    [/^Поиск группы$/i, 'Поиск'], [/^Только по приглашениям$/i, 'По инвайтам'], [/^Invite only$/i, 'Invites'],
+    [/^Сезон (\d+)$/i, 'С$1'], [/^Season (\d+)$/i, 'S$1'],
+    [/^Завершится через (\d+)\s*Д\.?$/i, '$1 д'], [/^Завершится через (.+)$/i, '$1'],
+    [/^\+(\d+) до уровня (\d+)$/i, '+$1 до $2'],
+  ];
+  const ZERO_ICONLY = /^(Верифицированный|Verified)$/i; // бейдж оставляем иконкой, подпись — в подсказке
+  const retexted = new Set();
+  function retext() {
+    const root = holder();
+    if (!root) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      const raw = n.nodeValue;
+      const v = raw.trim();
+      if (!v || v.length > 80) continue;
+      if (ZERO_ICONLY.test(v)) {
+        const el = n.parentElement;
+        if (el && el.childNodes.length === 1 && !el.classList.contains('fz-zero-iconly')) {
+          el.classList.add('fz-zero-iconly');
+          const chip = el.parentElement;
+          if (chip && !chip.title) chip.title = v;
+        }
+        continue;
+      }
+      for (const [re, to] of ZERO_TEXT) {
+        if (!re.test(v)) continue;
+        const nv = v.replace(re, to);
+        if (nv !== v) {
+          if (n.__fzOrig == null) n.__fzOrig = raw;
+          n.nodeValue = nv;
+          retexted.add(n);
+        }
+        break;
+      }
+    }
+  }
+  function unretext() {
+    for (const n of retexted) if (n.__fzOrig != null) { n.nodeValue = n.__fzOrig; n.__fzOrig = null; }
+    retexted.clear();
+    document.querySelectorAll('.fz-zero-iconly').forEach((el) => el.classList.remove('fz-zero-iconly'));
   }
 
   /* подсказки у иконок в свёрнутой панели */
@@ -89,7 +147,7 @@
   }
   function fit() {
     const bh = holder();
-    if (!on('cleanCenter') || !bh) { unfit(); return; }
+    if (!on('cleanCenter') || zero() || !bh) { unfit(); return; } // в Zero блок компактный, без увеличения
     const box = bh.parentElement; // прокручиваемая область FACEIT
     const grid = bh.querySelector(':scope > [class*="LayoutGrid"]');
     const play = bh.querySelector('[class*="Matchmaking__PlayHolder"]');
@@ -126,14 +184,15 @@
   }
 
   let queued = false;
+  let wasZero = false;
   function tick() {
     queued = false;
-    if (S && S.cleanFaceit) {
-      if (on('cleanQueues')) renameQueues();
-      if (on('cleanNav')) navTitles();
-    }
+    if (on('cleanQueues')) renameQueues();
+    if (on('cleanNav')) navTitles();
+    if (zero()) { retext(); wasZero = true; }
+    else if (wasZero) { unretext(); wasZero = false; }
     navToggle();
-    fit();
+    if (holder() !== fitHolder || !fitHolder) fit(); // размеры дальше отслеживает ResizeObserver
   }
   const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(tick); } };
 
@@ -143,11 +202,12 @@
   async function load() {
     S = await FZ.getSettings();
     applyClasses();
+    fit();
     schedule();
   }
 
   load().then(() => {
-    const start = () => { FZ.observeBody(mo, { childList: true, subtree: true }); schedule(); };
+    const start = () => { FZ.observeBody(mo, { childList: true, subtree: true, characterData: true }); schedule(); };
     if (document.body) start();
     else document.addEventListener('DOMContentLoaded', start, { once: true });
   });
