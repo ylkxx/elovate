@@ -1,0 +1,12 @@
+body { margin: 0; width: 270px; padding: 14px; font: 13px/1.4 Inter, "Segoe UI", Arial, sans-serif; color: var(--t, #f2f3f5); background: var(--bg, #0e0f12); }
+header { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+header small { display: block; color: #9aa1ad; font-size: 11px; }
+.logo { width: 38px; height: 38px; border-radius: 11px; }
+.warn { background: rgba(255,91,107,.15); color: #ff8a96; padding: 7px 9px; border-radius: 8px; font-size: 12px; margin-bottom: 8px; }
+.sw { display: flex; align-items: center; gap: 10px; padding: 6px 0; cursor: pointer; }
+.sw input { display: none; }
+.sw i { width: 34px; height: 19px; border-radius: 19px; background: rgba(255,255,255,.14); position: relative; flex: none; transition: .2s; }
+.sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 13px; height: 13px; border-radius: 50%; background: #fff; transition: .2s; }
+.sw input:checked + i { background: var(--a, #ff5500); }
+.sw input:checked + i::after { transform: translateX(15px); }
+button { width: 100%; margin-top: 10px; padding: 9px; border: 0; border-radius: 9px; font-weight: 800; color: #fff; cursor: pointer; background: linear-gradient(135deg, var(--a, #ff5500), var(--a2, #ffae5c)); }

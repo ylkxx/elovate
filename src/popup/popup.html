@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header><img class="logo" src="../icons/logo.webp" alt="" width="38" height="38"><div><b>Elovate</b><small id="who">—</small></div></header>
+  <div id="warn" class="warn" hidden>Нет API ключа — статистика не загрузится.</div>
+  <label class="sw"><input type="checkbox" data-key="statsEnabled"><i></i>Статистика матчрума</label>
+  <label class="sw"><input type="checkbox" data-key="opaquePage"><i></i>Без прозрачности Zen</label>
+  <label class="sw"><input type="checkbox" data-key="bgEnabled"><i></i>Свой фон</label>
+  <label class="sw"><input type="checkbox" data-key="themeEnabled"><i></i>Тема</label>
+  <label class="sw"><input type="checkbox" data-key="levelIconsEnabled"><i></i>Иконки уровней</label>
+  <label class="sw"><input type="checkbox" data-key="vetoEnabled"><i></i>Автобан карт</label>
+  <label class="sw"><input type="checkbox" data-key="autoAccept"><i></i>Авто-принятие матча</label>
+  <label class="sw"><input type="checkbox" data-key="autoConnect"><i></i>Автоконнект к серверу</label>
+  <label class="sw"><input type="checkbox" data-key="sessionWidget"><i></i>Виджет «Сегодня»</label>
+  <button id="open">Все настройки</button>
+  <script src="../lib/config.js"></script>
+  <script src="../lib/common.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
