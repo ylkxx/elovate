@@ -119,6 +119,13 @@
     matchRecap: true,
     matchNotify: true,
     matchSound: true,
+    // «Чистый фейсит»
+    cleanFaceit: false,
+    cleanHeader: true, // без миссий и сезонной медали, шкала уровня на всю ширину
+    cleanQueues: true, // типы матча — короткие кнопки без описаний
+    cleanLadders: true, // убрать раздел «Ладдеры»
+    cleanNav: true, // сворачиваемая левая панель
+    navMini: true, // панель сейчас свёрнута
   };
 
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
