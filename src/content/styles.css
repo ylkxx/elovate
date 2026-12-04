@@ -350,3 +350,49 @@ html.fz-glass .fz-pblock, html.fz-glass .fz-pstrip, html.fz-glass .fz-tstrip, ht
   .fz-shared .fz-mrow, .fz-shared .fz-mhead { grid-template-columns: 22px 64px minmax(60px, 1fr) 56px 44px 34px 26px; }
   .fz-shared .fz-c-kda, .fz-shared .fz-c-ago { display: none; }
 }
+
+/* ================= «Чистый фейсит» ================= */
+/* шапка: без сезонной медали (Prestige Path) и миссий, шкала уровня на всю ширину */
+html.fz-clean-header [class*="Header__Container"] > [class*="Header__ComponentContainer"]:not(:first-child) { display: none !important; }
+html.fz-clean-header [class*="Header__Container"] > [class*="Header__ComponentContainer"]:first-child { flex: 1 1 100% !important; width: 100% !important; max-width: none !important; }
+
+/* типы матча: три лаконичные кнопки — иконка и название */
+html.fz-clean-queues [class*="QueueSelectorContainer"] { gap: 12px !important; justify-content: center !important; flex-wrap: wrap !important; height: auto !important; min-height: 0 !important; }
+html.fz-clean-queues [class*="QueueSelectorContainer"] > [class*="styles__Container"] { flex: 1 1 0 !important; min-width: 150px !important; max-width: 260px !important; width: auto !important; height: auto !important; padding: 4px !important; }
+html.fz-clean-queues [class*="QueueSelectorContainer"] [class*="StyledCard"] { height: auto !important; min-height: 0 !important; }
+html.fz-clean-queues [class*="QueueSelectorContainer"] [class*="BenefitsWrapper"],
+html.fz-clean-queues [class*="QueueSelectorContainer"] [class*="Title__SpacerDot"],
+html.fz-clean-queues [class*="QueueSelectorContainer"] [class*="Title__TypeText"],
+html.fz-clean-queues [class*="QueueSelectorContainer"] [class*="TopEndSlot"] { display: none !important; }
+html.fz-clean-queues [class*="QueueSelectorContainer"] [class*="styles__Row"] { justify-content: center !important; }
+html.fz-clean-queues [class*="QueueSelectorContainer"] label[data-fz-name] { font-size: 0 !important; }
+html.fz-clean-queues [class*="QueueSelectorContainer"] label[data-fz-name]::after { content: attr(data-fz-name); font-size: 16px; line-height: 24px; }
+html.fz-clean-queues [class*="PlayBarTabNavigation__Panel"]:has([class*="QueueSelectorContainer"]) { height: auto !important; min-height: 0 !important; }
+html.fz-clean-queues [class*="PlayBarTabNavigationContent__Container"]:has([class*="QueueSelectorContainer"]),
+html.fz-clean-queues [class*="PlayBarTabNavigation__Panel"] *:has(> [class*="QueueSelectorContainer"]) { height: auto !important; min-height: 0 !important; }
+
+/* ладдеры */
+html.fz-clean-ladders [class*="Ladders__HeaderContainer"],
+html.fz-clean-ladders [class*="Ladders__Container"] { display: none !important; }
+
+/* левая панель: свёрнута до иконок */
+html.fz-nav-mini [class*="NavigationSidebarHolder"],
+html.fz-nav-mini [class*="styles__MainNavWrapper"] { width: 88px !important; max-width: 88px !important; min-width: 88px !important; }
+html.fz-nav-mini [class*="styles__MainNavWrapper"] [class*="NavControlText"] { display: none !important; }
+html.fz-nav-mini [class*="NavigationSidebarHolder"] [class*="NavControlContainer"] { width: auto !important; justify-content: center !important; }
+html.fz-nav-mini [class*="NavigationSearchButtonSlot"],
+html.fz-nav-mini [class*="SelectedGameSelectorSlot"] { width: 88px !important; max-width: 88px !important; }
+html.fz-nav-mini [class*="SelectedGameSelectorSlot"] * { width: auto !important; min-width: 0 !important; }
+html.fz-nav-mini [class*="SelectedGameSelectorSlot"] [class*="ExpandedLabel"] { display: none !important; }
+html.fz-nav-mini [class*="SelectedGameSelectorSlot"] [class*="SelectedGameSelectorButton__Container"] { justify-content: center !important; padding-left: 8px !important; padding-right: 8px !important; }
+html.fz-nav-mini [class*="ScrollableNavSectionWrapper"] { scrollbar-width: none !important; }
+
+#fz-nav-toggle {
+  position: absolute; top: 18px; right: 6px; z-index: 5;
+  width: 22px; height: 22px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .14); background: rgba(20, 20, 20, .85); color: #fff;
+  opacity: .35; transition: opacity .15s, transform .2s;
+}
+[class*="styles__MainNavWrapper"]:hover #fz-nav-toggle, #fz-nav-toggle:focus-visible { opacity: 1; }
+html.fz-nav-mini #fz-nav-toggle { transform: rotate(180deg); }
