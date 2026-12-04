@@ -494,10 +494,13 @@ html.fz-zero [class*="Header__ComponentContainer"]:first-child [class*="widgetCo
 /* строка группы — без бейджей и поиска группы; кнопка выхода из группы остаётся */
 html.fz-zero [class*="PartyControl__Lead"], html.fz-zero [class*="PartyControl__Content"] { display: none !important; }
 html.fz-zero [class*="PartyControl__Container"] { justify-content: flex-end !important; }
+/* кнопка выхода не занимает отдельную строку — висит справа от карточек */
+html.fz-zero [class*="styles__PartyControlContainer"] { height: 0 !important; min-height: 0 !important; overflow: visible !important; position: relative !important; z-index: 2 !important; }
 html.fz-zero [class*="styles__PartyControlContainer"]:not(:has([class*="PartyControl__LeaveSlot"] button)) { display: none !important; }
 /* нижняя панель — только кнопка «Играть», без фона и рамки */
 html.fz-zero [class*="Matchmaking__PlayBarContainer"] [class*="styles__Container"]:has(> [class*="PlayButtonSlot"]) { display: flex !important; justify-content: center !important; align-items: center !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: none !important; }
 html.fz-zero [class*="Matchmaking__PlayBarContainer"] [class*="styles__Container"]:has(> [class*="PlayButtonSlot"]) > :not([class*="PlayButtonSlot"]) { display: none !important; }
+html.fz-zero [class*="Matchmaking__PlayBarContainer"] [class*="PlayButtonSlot"] { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; }
 html.fz-zero .fz-noskin { background: none !important; border-color: transparent !important; box-shadow: none !important; backdrop-filter: none !important; }
 html.fz-zero [class*="PlayButtonSlot"] [class*="PlayButtonWrapper"],
 html.fz-zero [class*="PlayButtonSlot"] [class*="ButtonContainer"] { height: var(--zh-play) !important; }
