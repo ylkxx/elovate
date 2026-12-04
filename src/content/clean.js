@@ -105,6 +105,28 @@
       document.querySelectorAll('.' + c).forEach((el) => el.classList.remove(c));
   }
 
+  /* Faceit Zero: у панели игры остаётся только кнопка — убираем подложку, которую мог
+     нарисовать проход темы (у него inline-стили с !important), и помечаем, чтобы не рисовал снова. */
+  const SKIN_PROPS = ['background-color', 'background-image', 'background-attachment', 'background-size',
+    'background-position', 'background-repeat', 'backdrop-filter'];
+  function noskin() {
+    const slot = document.querySelector('[class*="Matchmaking__PlayBarContainer"] [class*="PlayButtonSlot"]');
+    if (!slot) return;
+    const top = slot.closest('[class*="Matchmaking__PlayBarContainer"]');
+    for (let el = slot.parentElement; el; el = el.parentElement) {
+      if (!el.classList.contains('fz-noskin')) {
+        el.classList.add('fz-noskin');
+        for (const p of SKIN_PROPS) el.style.removeProperty(p);
+      }
+      if (el === top) break;
+    }
+  }
+  function unnoskin() {
+    const els = document.querySelectorAll('.fz-noskin');
+    els.forEach((el) => el.classList.remove('fz-noskin'));
+    if (els.length && FZ.refresh) FZ.refresh(); // вернуть подложку теме
+  }
+
   /* подсказки у иконок в свёрнутой панели */
   function navTitles() {
     for (const t of document.querySelectorAll('[class*="styles__MainNavWrapper"] [class*="NavControlText"]')) {
@@ -195,8 +217,8 @@
     queued = false;
     if (on('cleanQueues')) renameQueues();
     if (on('cleanNav')) navTitles();
-    if (zero()) { retext(); wasZero = true; }
-    else if (wasZero) { unretext(); wasZero = false; }
+    if (zero()) { retext(); noskin(); wasZero = true; }
+    else if (wasZero) { unretext(); unnoskin(); wasZero = false; }
     navToggle();
     if (holder() !== fitHolder || !fitHolder) fit(); // размеры дальше отслеживает ResizeObserver
   }

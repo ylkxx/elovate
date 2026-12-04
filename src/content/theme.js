@@ -688,6 +688,7 @@
     if (el.__fzGen === gen) return;
     el.__fzGen = gen;
     if (el.closest('.fz-root')) return;
+    if (el.classList.contains('fz-noskin')) return; // Faceit Zero: подложку панели игры не красим
     const tag = el.tagName.toLowerCase();
 
     if (S.levelIconsEnabled) {
