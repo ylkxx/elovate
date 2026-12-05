@@ -526,6 +526,13 @@ html.fz-zero .fz-xp-labels { font-size: 10px; }
 
 /* ---- Zero: стрелка выбора режима у кнопки «Играть» ---- */
 html.fz-zero [class*="Matchmaking__PlayBarContainer"] [class*="styles__Container"]:has(> .fz-mode-btn) { gap: 2px !important; }
+/* кнопка-слот FACEIT шире самой кнопки — ужимаем, чтобы стрелка встала вплотную */
+html.fz-zero [class*="PlayButtonSlot"]:has(+ .fz-mode-btn),
+html.fz-zero [class*="PlayButtonSlot"]:has(+ .fz-mode-btn) [class*="PlayButtonWrapper"],
+html.fz-zero [class*="PlayButtonSlot"]:has(+ .fz-mode-btn) [class*="styles__Container"],
+html.fz-zero [class*="PlayButtonSlot"]:has(+ .fz-mode-btn) [class*="ButtonContainer"] { width: auto !important; min-width: 0 !important; flex: 0 0 auto !important; gap: 2px !important; }
+html.fz-zero [class*="PlayButtonSlot"]:has(+ .fz-mode-btn) [class*="ButtonContainer"] { grid-template-columns: auto !important; grid-auto-flow: column !important; }
+html.fz-zero [class*="PlayButtonSlot"] [class*="EndButtonWrapper"]:empty { display: none !important; }
 html.fz-zero [class*="PlayButtonSlot"]:has(+ .fz-mode-btn) button { border-top-right-radius: 3px !important; border-bottom-right-radius: 3px !important; }
 .fz-mode-btn {
   width: var(--zh-play, 40px); height: var(--zh-play, 40px); flex: 0 0 auto; padding: 0; border: 0;
