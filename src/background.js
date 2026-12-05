@@ -155,6 +155,11 @@ function handle(msg) {
       ).then(() => true, () => false);
     case 'parties':
       return parties(msg.ids).then((data) => ({ data }), (e) => ({ error: String(e && e.message || e) }));
+    case 'liveElo':
+      // Open API отдаёт Elo с задержкой в несколько минут; внутренний API — сразу после матча
+      return fetch('https://www.faceit.com/api/users/v1/nicknames/' + encodeURIComponent(msg.nick || ''), { credentials: 'omit', headers: { Accept: 'application/json' } })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => ({ elo: (j && j.payload && j.payload.games && j.payload.games.cs2 && j.payload.games.cs2.faceit_elo) || null }), () => ({ elo: null }));
     case 'clearCache':
       mem.clear();
       return Promise.resolve(true);
