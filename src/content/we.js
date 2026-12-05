@@ -1833,7 +1833,7 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
             const refs = [...new Set(fx.chain.flatMap((ps) => ps.slots.filter((x) => x && x.ref != null).map((x) => x.ref)))];
             const needsFB = fx.chain.some((ps) => ps.slots.some((x) => x && x.frameBuf));
             items.push({
-              id: o.id, hidden: hiddenRef, refs, needsFB, obj: o, dyn: !full && animated(o),
+              id: o.id, hidden: hiddenRef, refOnly: hiddenRef, refs, needsFB, obj: o, dyn: !full && animated(o),
               kind: 'image', t: solid || compose ? WHITE : t, solid, compose, mesh, blend, origin: full ? [W / 2, H / 2] : wd.o, scale: full ? [1, 1] : wd.s, angle: full ? 0 : wd.a,
               size, depth, alpha: num(o.alpha, 1) * fx.alpha, color: color.map((x, i) => x * fx.tint[i]), bright: num(o.brightness, 1), fx,
               alignment: String(o.alignment || 'center'), bmode: GL2 ? num(o.colorBlendMode, 0) : 0,

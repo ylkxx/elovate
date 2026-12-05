@@ -58,6 +58,7 @@
       document.querySelectorAll('.fz-elo-chip').forEach((c) => c.remove());
       document.querySelectorAll('.fz-native-hidden').forEach((c) => c.classList.remove('fz-native-hidden'));
       document.querySelectorAll('.fz-side').forEach((c) => c.remove());
+      this.hidden = null;
       this.drawer = this.block = null;
       this.player = this.me = null;
     },
@@ -188,7 +189,10 @@
     // родной блок FACEIT «Недавние результаты» дублирует нашу панель — прячем (настройка)
     hideNative() {
       if (FZ.S.hideNativeStats === false) return;
-      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      // уже спрятали оба блока и React их не пересоздал — не обходим страницу каждые 1.2 с
+      if (this.hidden && this.hidden.length >= 2 && this.hidden.every((c) => c.isConnected && c.classList.contains('fz-native-hidden'))) return;
+      this.hidden = [];
+      const w = document.createTreeWalker(document.querySelector('[class*="styles__MainContent"]') || document.body, NodeFilter.SHOW_TEXT, {
         acceptNode: (n) => (/^(Недавние результаты|Recent results|Недавние матчи|Recent matches)$/i.test(n.nodeValue.trim()) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
       });
       let n;
@@ -200,7 +204,7 @@
           if (c.querySelector('svg, canvas') && c.getBoundingClientRect().height > 200) break;
           c = c.parentElement;
         }
-        if (c && c !== document.body && !c.contains(this.block)) c.classList.add('fz-native-hidden');
+        if (c && c !== document.body && !c.contains(this.block)) { c.classList.add('fz-native-hidden'); this.hidden.push(c); }
       }
     },
 
@@ -229,8 +233,7 @@
       const sig = [about, hist, act].map((x) => texts(x).join('|').length).join(':');
       let card = oc.querySelector(':scope > .fz-side');
       if (!card || card.dataset.sig !== sig) {
-        const lines = texts;
-        const al = lines(about);
+        const al = texts(about);
         // «Участник с» и дата — часто отдельные текстовые узлы
         const si = al.findIndex((t) => /^(Участник с|Member since)/i.test(t));
         let since = si >= 0 ? al[si].replace(/^(Участник с|Member since)\s*/i, '') : '';
@@ -238,7 +241,7 @@
         const flag = about && about.querySelector('[data-testid^="flag-icon"]');
         const country = flag ? texts(flag.closest('span, div').parentElement).join(' ') : '';
         const steam = about && about.querySelector('a[href*="steamcommunity"]');
-        const hl = lines(hist), games = [];
+        const hl = texts(hist), games = [];
         for (let i = 1; i < hl.length; i++) {
           // «109 матчей» одним узлом или «109» + «матчей»
           const one = hl[i].match(/^(\d[\d\s]*)\s*(матч|match)/i);

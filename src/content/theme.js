@@ -743,6 +743,7 @@
     if (!S || !S.levelIconsEnabled || document.hidden) return;
     for (const svg of document.querySelectorAll('svg[data-level], svg[class*="SkillIcon"]')) {
       if (svg.__fzSwap || svg.classList.contains('fz-lvl-svg') || svg.classList.contains('fz-xl-hide') || svg.closest('.fz-root')) continue;
+      if ((svg.__fzTry = (svg.__fzTry || 0) + 1) > 8) continue; // ~12 с попыток, дальше Elo рядом уже не появится
       const hit = levelFromSvg(svg);
       if (hit && hit.lvl >= 1 && hit.lvl <= 10) swapLevel(svg, hit.lvl);
     }

@@ -131,7 +131,7 @@ html.fz-bg-paused #fz-bg .fz-preset, html.fz-bg-paused #fz-bg .fz-preset * { ani
 .fz-elo small { font-weight: 500; color: var(--fz-muted); font-size: 9.5px; }
 .fz-flag { color: var(--fz-mid); font-size: 10.5px; font-weight: 700; }
 .fz-stats { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 5px 0 0 33px; font-weight: 700; font-size: 12px; align-items: center; }
-.fz-stats em, .fz-grid em, .fz-sbox em { font-style: normal; color: var(--fz-muted); font-weight: 500; font-size: 10px; margin-right: 3px; }
+.fz-stats em, .fz-sbox em { font-style: normal; color: var(--fz-muted); font-weight: 500; font-size: 10px; margin-right: 3px; }
 .fz-form { display: inline-flex; gap: 2px; }
 .fz-form i { font-style: normal; width: 15px; height: 15px; display: inline-grid; place-items: center; border-radius: 4px; font-size: 9px; font-weight: 900; }
 .fz-form .fz-w { background: rgba(61,220,132,.2); color: var(--fz-good); } .fz-form .fz-l { background: rgba(255,91,107,.18); color: var(--fz-bad); }
@@ -157,21 +157,6 @@ html.fz-bg-paused #fz-bg .fz-preset, html.fz-bg-paused #fz-bg .fz-preset * { ani
 .fz-bar i { display: block; height: 100%; background: var(--fz-accent); }
 
 /* профиль */
-.fz-hero { display: flex; gap: 12px; align-items: center; background: linear-gradient(135deg, rgba(var(--fz-accent-rgb), .22), rgba(var(--fz-surface-rgb), .92) 60%); }
-.fz-ava-lg { width: 68px; height: 68px; border-radius: 14px; object-fit: cover; background: rgba(255,255,255,.06); border: 2px solid rgba(var(--fz-accent-rgb), .5); }
-.fz-hero-main { flex: 1; min-width: 0; }
-.fz-hero-nick { font-size: 17px; font-weight: 900; display: flex; align-items: center; gap: 6px; }
-.fz-hero-elo { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
-.fz-hero-elo b { font-size: 24px; font-weight: 900; } .fz-hero-elo span { color: var(--fz-muted); font-size: 11px; }
-.fz-lvlbar { height: 5px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
-.fz-lvlbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--fz-accent), var(--fz-accent2)); }
-.fz-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.fz-grid > div { background: rgba(255,255,255,.04); border-radius: 9px; padding: 7px 9px; display: flex; flex-direction: column; }
-.fz-grid b { font-size: 16px; font-weight: 800; }
-.fz-spark { width: 100%; height: 70px; margin-top: 8px; overflow: visible; }
-.fz-spark .fz-line { fill: none; stroke: var(--fz-accent); stroke-width: 1.8; vector-effect: non-scaling-stroke; }
-.fz-spark .fz-one { stroke: rgba(255,255,255,.18); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
-.fz-spark .fz-dw { fill: var(--fz-good); } .fz-spark .fz-dl { fill: var(--fz-bad); }
 .fz-mlist { display: flex; flex-direction: column; gap: 3px; }
 .fz-mrow { display: grid; grid-template-columns: 20px 1fr 54px 64px 40px 82px; gap: 6px; align-items: center; padding: 5px 6px; border-radius: 8px;
   background: rgba(255,255,255,.03); color: var(--fz-text) !important; text-decoration: none; font-size: 11.5px; }
@@ -228,17 +213,6 @@ html.fz-bg-paused #fz-bg .fz-preset, html.fz-bg-paused #fz-bg .fz-preset * { ani
 .fz-mc-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
 .fz-mc-foot { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .fz-mapcard .fz-veto-status { margin-top: 6px; font-size: 11px; color: var(--fz-muted); }
-
-/* ---------- Профиль: блок прямо на странице ---------- */
-.fz-pblock { font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif; color: var(--fz-text); font-size: 13px; margin: 16px 0; padding: 14px 16px 6px;
-  border-radius: 12px; background: rgba(var(--fz-surface-rgb), .92); border: 1px solid rgba(255,255,255,.07);
-  background-image: linear-gradient(120deg, rgba(var(--fz-accent-rgb), .10), transparent 45%); }
-.fz-pb-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-.fz-pb-head b { font-size: 15px; font-weight: 800; }
-.fz-pb-logo { width: 26px; height: 26px; line-height: 0; }
-.fz-pb-act { margin-left: auto; display: flex; gap: 4px; }
-.fz-pb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; align-items: start; }
-.fz-pb-grid > .fz-card { margin-bottom: 8px; background: rgba(255,255,255,.035); }
 
 /* Elo-чип рядом с Elo FACEIT */
 .fz-elo-chip { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; padding: 3px 9px; border-radius: 8px; vertical-align: middle;
@@ -308,26 +282,20 @@ html.fz-bg-paused #fz-bg .fz-preset, html.fz-bg-paused #fz-bg .fz-preset * { ani
    Блоки Elovate — «матовое стекло»: фон под ними размывается и притемняется,
    вторичный текст светлее, цифры с лёгкой тенью — читаются на любом фоне. */
 :root { --fz-muted-hi: color-mix(in srgb, var(--fz-muted) 55%, var(--fz-text)); }
-.fz-pblock, .fz-pstrip, .fz-tstrip, .fz-mapcard, .fz-session, .fz-recap, .fz-drawer-in, .fz-elo-chip {
+.fz-pstrip, .fz-tstrip, .fz-mapcard, .fz-session, .fz-recap, .fz-drawer-in, .fz-elo-chip {
   backdrop-filter: blur(18px) saturate(1.2) !important;
 }
-.fz-pblock { background-color: rgba(var(--fz-bg-rgb), .9) !important; border-color: rgba(255,255,255,.1) !important; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
-.fz-pb-grid > .fz-card { background: rgba(255,255,255,.045) !important; border-color: rgba(255,255,255,.08) !important; }
 .fz-pstrip { background: rgba(var(--fz-bg-rgb), .9) !important; }
 .fz-tstrip, .fz-mapcard { background: rgba(var(--fz-bg-rgb), .88) !important; border-color: rgba(255,255,255,.1) !important; }
 .fz-session { background: rgba(var(--fz-bg-rgb), .94) !important; left: auto; right: 76px; transform: none; }
 
 .fz-root .fz-muted, .fz-root em, .fz-maps th, .fz-root .fz-sub, .fz-ps-top, .fz-tstrip, .fz-note { color: var(--fz-muted-hi) !important; }
 .fz-maps th { font-weight: 700 !important; letter-spacing: .2px; }
-.fz-root b, .fz-grid b, .fz-ps-grid b, .fz-maps td { text-shadow: 0 1px 2px rgba(0,0,0,.45); }
-.fz-card h4, .fz-pb-head b { color: var(--fz-text) !important; }
-
-.fz-spark { height: 80px; }
-.fz-spark .fz-line { stroke-width: 2.2; }
-.fz-spark circle { r: 2.6; }
+.fz-root b, .fz-ps-grid b, .fz-maps td { text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+.fz-card h4 { color: var(--fz-text) !important; }
 
 /* стекло без backdrop-filter: блоки Elovate показывают размытую копию фона */
-html.fz-glass .fz-pblock, html.fz-glass .fz-pstrip, html.fz-glass .fz-tstrip, html.fz-glass .fz-mapcard {
+html.fz-glass .fz-pstrip, html.fz-glass .fz-tstrip, html.fz-glass .fz-mapcard {
   background-image: linear-gradient(rgba(var(--fz-bg-rgb), .72), rgba(var(--fz-bg-rgb), .72)), var(--fz-glass-img) !important;
   background-attachment: scroll, fixed !important;
   background-size: auto, 100% 100% !important;
@@ -335,7 +303,6 @@ html.fz-glass .fz-pblock, html.fz-glass .fz-pstrip, html.fz-glass .fz-tstrip, ht
 }
 
 /* «Вы и игрок» и «Частые тиммейты» — на всю ширину блока, адаптивные колонки */
-.fz-pb-grid > .fz-shared { grid-column: 1 / -1; }
 .fz-shared { container-type: inline-size; }
 .fz-sboxes-3 { grid-template-columns: 1fr 1fr 1.3fr; }
 .fz-shared-maps { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
