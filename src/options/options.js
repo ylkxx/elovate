@@ -156,7 +156,6 @@
       updateOutput(el);
       if (k === 'cleanFaceit' && $('#cleanSub')) $('#cleanSub').classList.toggle('off', !v);
       if (k === 'extLevels' || k === 'extStep') { S[k] = v; FZ.getMedia('lvl').then((m) => renderExtLevels(m || {})); }
-      if (k === 'myNickname') return save({ myNickname: v, nickAuto: false });
       if (el.type === 'range') {
         S[k] = v;
         applyVars();
@@ -172,34 +171,37 @@
     if (Object.keys(pendingPatch).length) { clearTimeout(saveTimer); const p = pendingPatch; pendingPatch = {}; FZ.saveSettings(p); }
   });
 
-  /* ---------- основное ---------- */
-  $('#showKey').onclick = () => {
-    const i = $('#apiKey');
-    i.type = i.type === 'password' ? 'text' : 'password';
+  /* ---------- составные выпадающие списки (одно поле → несколько настроек) ---------- */
+  const COMBOS = {
+    statsMode: { get: () => (!S.statsEnabled ? 'off' : S.statsView || 'inline'), set: (v) => (v === 'off' ? { statsEnabled: false } : { statsEnabled: true, statsView: v }) },
+    bgMode: { get: () => (!S.bgEnabled ? 'off' : S.bgType || 'upload'), set: (v) => (v === 'off' ? { bgEnabled: false } : { bgEnabled: true, bgType: v }) },
+    weMode: { get: () => (S.weFull === false ? 'preview' : S.weQuality || 'balance'), set: (v) => (v === 'preview' ? { weFull: false } : { weFull: true, weQuality: v }) },
+    themeSel: { get: () => (!S.themeEnabled ? 'off' : S.themeMode || 'auto'), set: (v) => (v === 'off' ? { themeEnabled: false } : { themeEnabled: true, themeMode: v }) },
+    vetoRun: { get: () => (!S.vetoEnabled ? 'off' : S.vetoAction || 'suggest'), set: (v) => (v === 'off' ? { vetoEnabled: false } : { vetoEnabled: true, vetoAction: v }) },
+    playPage: { get: () => (S.zeroFaceit ? 'zero' : S.cleanFaceit ? 'clean' : 'off'), set: (v) => ({ zeroFaceit: v === 'zero', cleanFaceit: v === 'clean' }) },
   };
-  $('#testKey').onclick = async () => {
-    const key = $('#apiKey').value.trim();
-    if (!key && !FZ.BUILTIN_KEY) return status('#keyStatus', 'Вставь ключ', 'err');
-    status('#keyStatus', 'Проверяю…');
-    await save({ apiKey: key });
-    const r = await ext.runtime.sendMessage({ type: 'testKey', key });
-    status('#keyStatus', r.ok ? (key ? '✓ Твой ключ работает' : '✓ Встроенный ключ работает') : `✗ Не работает (${r.error})`, r.ok ? 'ok' : 'err');
-  };
-  $('#testNick').onclick = async () => {
-    const nick = $('#myNickname').value.trim();
-    if (!nick) return;
-    await save({ myNickname: nick, nickAuto: false });
-    status('#nickStatus', 'Ищу…');
-    try {
-      const p = await FZ.api(`/players?nickname=${encodeURIComponent(nick)}`);
-      const g = (p.games && p.games.cs2) || {};
-      $('#nickStatus').innerHTML = `<span class="ok">✓</span> ${FZ.levelSvg(g.skill_level || 1, 'ring', 20)} <b>${FZ.esc(p.nickname)}</b> · ${g.faceit_elo || '—'} Elo`;
-      $('#nickStatus').className = 'status';
-      if (p.nickname !== nick) save({ myNickname: p.nickname });
-    } catch (e) {
-      status('#nickStatus', e.message === 'NOT_FOUND' ? '✗ Игрок не найден' : '✗ ' + e.message, 'err');
+  for (const el of $$('[data-combo]')) {
+    el.addEventListener('change', () => { const c = COMBOS[el.dataset.combo]; if (c) save(c.set(el.value)); });
+  }
+  // data-when="combo=value" или data-when="key" — показывать блок только при условии
+  function applyWhen() {
+    for (const el of $$('[data-when]')) {
+      const [k, v] = el.dataset.when.split('=');
+      const cur = COMBOS[k] ? COMBOS[k].get() : S[k];
+      el.hidden = v != null ? String(cur) !== v : !cur;
     }
-  };
+  }
+
+  /* ---------- вкладки ---------- */
+  const PAGES = $$('.page').map((p) => p.dataset.page);
+  function showTab() {
+    const id = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : PAGES[0];
+    $$('.page').forEach((p) => (p.hidden = p.dataset.page !== id));
+    $$('#tabs a').forEach((a) => a.classList.toggle('on', a.dataset.tab === id));
+    window.scrollTo({ top: 0 });
+  }
+  window.addEventListener('hashchange', showTab);
+  showTab();
 
   /* ---------- фон ---------- */
   $('#presets').innerHTML = PRESETS.map(
@@ -215,10 +217,6 @@
       patch.themeSwatches = [];
     }
     save(patch);
-  };
-  $('#bgTypeSeg').onclick = (e) => {
-    const b = e.target.closest('[data-type]');
-    if (b) save({ bgType: b.dataset.type });
   };
 
   async function autoThemeFrom(src, kind) {
@@ -615,27 +613,17 @@
     location.reload();
   };
 
-  /* ---------- навигация ---------- */
-  const links = $$('.nav a');
-  const io = new IntersectionObserver(
-    (ents) => {
-      for (const en of ents) {
-        if (en.isIntersecting) links.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + en.target.id));
-      }
-    },
-    { rootMargin: '-40% 0px -55% 0px' }
-  );
-  $$('main section').forEach((s) => io.observe(s));
-
   /* ---------- рендер ---------- */
   async function render() {
     fillInputs();
-    $('#keyNote').textContent = FZ.BUILTIN_KEY ? '— необязательно, встроенный ключ уже работает' : '';
-    if (S.nickAuto && S.myNickname) $('#nickStatus').textContent = `Определён автоматически: ${S.myNickname}`;
+    for (const el of $$('[data-combo]')) { const c = COMBOS[el.dataset.combo]; if (c && document.activeElement !== el) el.value = c.get(); }
+    applyWhen();
+    const who = $('#who');
+    who.innerHTML = S.myNickname ? `<i></i>${FZ.esc(S.myNickname)}` : '<i class="off"></i>открой faceit.com';
+    who.classList.toggle('off', !S.myNickname);
     applyVars();
     document.documentElement.classList.toggle('fz-has-bg', !!S.bgEnabled);
-    $$('#bgTypeSeg [data-type]').forEach((b) => b.classList.toggle('active', b.dataset.type === S.bgType));
-    $$('.pane[data-pane]').forEach((p) => (p.style.display = p.dataset.pane === S.bgType ? '' : 'none'));
+    $$('.pane[data-pane]').forEach((p) => (p.hidden = !(S.bgEnabled && p.dataset.pane === S.bgType)));
     $$('#presets [data-preset]').forEach((b) => b.classList.toggle('active', S.bgType === 'preset' && b.dataset.preset === S.bgPreset));
     if (S.bgUrl && document.activeElement !== $('#bgUrl')) $('#bgUrl').value = S.bgUrl;
     for (const inp of $$('[data-color]')) {

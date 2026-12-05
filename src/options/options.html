@@ -4,77 +4,61 @@
   <meta charset="utf-8">
   <title>Elovate — настройки</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="../fonts/fonts.css">
   <link rel="stylesheet" href="../content/styles.css">
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
   <div id="fz-bg"></div>
-  <aside class="nav">
-    <div class="logo"><img src="../icons/logo.webp" alt="" width="44" height="44"><div><b>Elovate</b><small>для FACEIT · v3.0</small></div></div>
-    <a href="#main" class="active">Основное</a>
-    <a href="#stats">Статистика</a>
-    <a href="#bg">Фон</a>
-    <a href="#theme">Тема</a>
-    <a href="#levels">Иконки уровней</a>
-    <a href="#veto">Автобан карт</a>
-    <a href="#clean">Чистый фейсит</a>
-    <a href="#zero">Faceit Zero</a>
-    <a href="#extra">Дополнительно</a>
-    <div class="saved" id="saved">✓ Сохранено</div>
-  </aside>
+  <div class="glow" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="brand" href="#stats"><img src="../icons/logo.webp" alt="" width="34" height="34"><b>elovate</b></a>
+    <nav class="tabs" id="tabs">
+      <a href="#stats" data-tab="stats">Статистика</a>
+      <a href="#bg" data-tab="bg">Фон</a>
+      <a href="#theme" data-tab="theme">Тема</a>
+      <a href="#levels" data-tab="levels">Уровни</a>
+      <a href="#veto" data-tab="veto">Автобан</a>
+      <a href="#play" data-tab="play">«Играть»</a>
+      <a href="#extra" data-tab="extra">Ещё</a>
+    </nav>
+    <div class="who" id="who" title="Аккаунт определяется сам, когда ты открываешь faceit.com"></div>
+  </header>
 
   <main>
-    <!-- ОСНОВНОЕ -->
-    <section id="main" class="card">
-      <h2>Основное</h2>
-      <div class="field">
-        <label>Свой FACEIT API ключ <span class="hint" id="keyNote"></span></label>
-        <div class="row">
-          <input type="password" id="apiKey" data-key="apiKey" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" spellcheck="false">
-          <button class="ghost" id="showKey" type="button">👁</button>
-          <button id="testKey" type="button">Проверить</button>
-        </div>
-        <p class="hint" id="keyHint">Необязательно. Если общий лимит запросов кончится — создай свой бесплатный ключ: <a href="https://developers.faceit.com/" target="_blank" rel="noopener">developers.faceit.com</a> → <b>App Studio</b> → приложение → <b>API keys</b> → <b>Client side</b>. Ключ хранится только у тебя в браузере.</p>
-        <div class="status" id="keyStatus"></div>
-      </div>
-      <div class="field">
-        <label>Твой ник на FACEIT</label>
-        <div class="row">
-          <input type="text" id="myNickname" data-key="myNickname" placeholder="nickname" spellcheck="false">
-          <button id="testNick" type="button">Найти</button>
-        </div>
-        <p class="hint">Определяется автоматически, когда ты открываешь faceit.com. Впиши вручную, только если определился не тот. Нужен для «Вы и игрок», подсветки своей команды, виджета «Сегодня» и умного автобана.</p>
-        <div class="status" id="nickStatus"></div>
-      </div>
-    </section>
-
     <!-- СТАТИСТИКА -->
-    <section id="stats" class="card">
-      <h2>Статистика</h2>
-      <label class="switch"><input type="checkbox" data-key="statsEnabled"><i></i>Статистика в матчруме</label>
-      <div class="field">
-        <label>Где показывать статистику матчрума</label>
-        <select data-key="statsView">
-          <option value="inline">Прямо в карточках игроков FACEIT (как Repeek)</option>
-          <option value="panel">В боковой панели расширения</option>
-        </select>
-      </div>
-      <label class="switch"><input type="checkbox" data-key="showShared"><i></i>Показывать у игроков, сколько вы играли вместе / против (нужен ник)</label>
-      <label class="switch"><input type="checkbox" data-key="profileStats"><i></i>Панель статистики в профиле игрока</label>
-      <label class="switch"><input type="checkbox" data-key="showEloGain"><i></i>Показывать примерный Elo ± за победу/поражение</label>
-      <label class="switch"><input type="checkbox" data-key="inlineBadges"><i></i>Бейджи Elo / K/D / WR рядом с никами (в режиме панели)</label>
-      <label class="switch"><input type="checkbox" data-key="partyDetect"><i></i>Определять пати (премейды) в матчруме по общим недавним матчам</label>
-      <label class="switch"><input type="checkbox" data-key="smurfDetector"><i></i>Смурф-детектор (мало матчей + высокий K/D, свежий аккаунт)</label>
-      <div class="grid2">
-        <div class="field">
-          <label>Сколько последних матчей учитывать</label>
+    <section class="page" data-page="stats">
+      <h1>Статистика</h1>
+      <div class="card">
+        <h2>Матчрум</h2>
+        <div class="set">
+          <div><b>Статистика игроков</b><small>K/D, винрейт, Elo и карты каждого игрока в лобби</small></div>
+          <select data-combo="statsMode">
+            <option value="inline">В карточках игроков</option>
+            <option value="panel">В боковой панели</option>
+            <option value="off">Выключена</option>
+          </select>
+        </div>
+        <div class="set">
+          <div><b>Учитывать матчей</b><small>сколько последних матчей брать для статистики</small></div>
           <select data-key="recentMatches" data-num>
             <option value="10">10</option><option value="20">20</option><option value="30">30</option>
             <option value="50">50</option><option value="100">100</option>
           </select>
         </div>
-        <div class="field">
-          <label>Глубина поиска общих матчей (ваша история)</label>
+        <label class="set"><div><b>Elo за победу и поражение</b><small>примерно, по Elo обеих команд</small></div><input type="checkbox" class="tg" data-key="showEloGain"></label>
+        <label class="set"><div><b>Пати</b><small>кто зашёл вместе — по общим недавним матчам</small></div><input type="checkbox" class="tg" data-key="partyDetect"></label>
+        <label class="set"><div><b>Смурф-детектор</b><small>мало матчей, высокий K/D, свежий аккаунт</small></div><input type="checkbox" class="tg" data-key="smurfDetector"></label>
+        <label class="set" data-when="statsMode=panel"><div><b>Бейджи рядом с никами</b><small>Elo, K/D и WR прямо на странице (в режиме панели)</small></div><input type="checkbox" class="tg" data-key="inlineBadges"></label>
+      </div>
+      <div class="card">
+        <h2>Профиль игрока</h2>
+        <label class="set"><div><b>Панель статистики</b><small>все / соло / пати, форма, карты и последние матчи</small></div><input type="checkbox" class="tg" data-key="profileStats"></label>
+        <label class="set"><div><b>Убрать родные «Недавние результаты»</b><small>чтобы статистика не дублировалась</small></div><input type="checkbox" class="tg" data-key="hideNativeStats"></label>
+        <label class="set"><div><b>Вы и этот игрок</b><small>сколько матчей вы сыграли вместе и против</small></div><input type="checkbox" class="tg" data-key="showShared"></label>
+        <div class="set">
+          <div><b>Где искать общие матчи</b><small>глубина твоей истории</small></div>
           <select data-key="historyDepth" data-num>
             <option value="100">100 матчей</option><option value="300">300 матчей</option>
             <option value="500">500 матчей</option><option value="1000">1000 матчей</option>
@@ -84,196 +68,243 @@
     </section>
 
     <!-- ФОН -->
-    <section id="bg" class="card">
-      <h2>Фон</h2>
-      <label class="switch"><input type="checkbox" data-key="opaquePage"><i></i>Отключить прозрачность Zen на FACEIT (страница всегда непрозрачная, стили Zen Internet на FACEIT выключаются)</label>
-      <label class="switch"><input type="checkbox" data-key="bgEnabled"><i></i>Свой фон на FACEIT</label>
-      <div class="seg" id="bgTypeSeg">
-        <button data-type="preset" type="button">Анимированные пресеты</button>
-        <button data-type="upload" type="button">Свой файл</button>
-        <button data-type="url" type="button">По ссылке</button>
-      </div>
+    <section class="page" data-page="bg">
+      <h1>Фон</h1>
+      <div class="card">
+        <div class="set">
+          <div><b>Фон на FACEIT</b><small>картинка, GIF, видео, живые обои или анимация</small></div>
+          <select data-combo="bgMode">
+            <option value="upload">Свой файл / Wallpaper Engine</option>
+            <option value="preset">Анимированный пресет</option>
+            <option value="url">По ссылке</option>
+            <option value="off">Без фона</option>
+          </select>
+        </div>
 
-      <div class="pane" data-pane="preset">
-        <div class="presets" id="presets"></div>
-      </div>
-      <div class="pane" data-pane="upload">
-        <label class="drop" id="drop">
-          <input type="file" id="bgFile" accept="image/*,video/mp4,video/webm">
-          <b>Перетащи или выбери файл</b>
-          <span>JPG / PNG / WebP / GIF (анимированный) / MP4 / WebM · до ~150 МБ</span>
-        </label>
-        <div class="media-prev" id="mediaPrev"></div>
-        <div class="we">
-          <div class="row wrap">
-            <label class="filebtn" id="weBtn"><input type="file" id="weDir" webkitdirectory directory multiple>Из Wallpaper Engine…</label>
-            <span class="hint" id="weCount"></span>
+        <div class="pane" data-pane="preset">
+          <div class="presets" id="presets"></div>
+        </div>
+        <div class="pane" data-pane="upload">
+          <label class="drop" id="drop">
+            <input type="file" id="bgFile" accept="image/*,video/mp4,video/webm">
+            <b>Перетащи файл сюда или нажми</b>
+            <span>JPG · PNG · WebP · GIF · MP4 · WebM — до 150 МБ</span>
+          </label>
+          <div class="media-prev" id="mediaPrev"></div>
+        </div>
+        <div class="pane" data-pane="url">
+          <div class="row">
+            <input type="url" id="bgUrl" placeholder="https://…/wallpaper.gif или .mp4">
+            <button id="applyUrl" type="button">Применить</button>
           </div>
-          <p class="hint">Выбери папку с обоями Wallpaper Engine — подписки из Мастерской лежат в <code>Steam\steamapps\workshop\content\431960</code>, свои — в <code>Steam\steamapps\common\wallpaper_engine\projects\myprojects</code>. Можно выбрать и папку одной обоины (в Wallpaper Engine: ПКМ по обоине → «Открыть в проводнике»). Видео и веб-обои ставятся целиком, веб-обои реагируют на мышь. Сцены: слои, родные эффекты WE, маски и слои-композиции, частицы, тексты, часы и дата (скрипты обоев работают в песочнице). Без звука и аудиовизуализации. У обоев-приложений (.exe) — только превью.</p>
-          <label class="switch"><input type="checkbox" data-key="weFull"><i></i>Запускать сцены и веб-обои целиком (выкл. — только превью, легче для слабых ПК)</label>
-          <label class="switch"><input type="checkbox" data-key="weMouse"><i></i>Обои реагируют на мышь (параллакс, интерактивные веб-обои)</label>
-          <div class="we-grid" id="weGrid"></div>
+          <p class="hint">Чтобы тема подстроилась под ссылку, сайт должен разрешать CORS — иначе загрузи файл.</p>
         </div>
-      </div>
-      <div class="pane" data-pane="url">
-        <div class="row">
-          <input type="url" id="bgUrl" placeholder="https://…/wallpaper.gif или .mp4">
-          <button id="applyUrl" type="button">Применить</button>
-        </div>
-        <p class="hint">Для автотемы из ссылки сайт должен разрешать CORS — иначе загрузи файл.</p>
+        <div class="status" id="bgStatus"></div>
       </div>
 
-      <div class="grid3">
-        <div class="field"><label>Затемнение <output id="o-bgDim"></output></label><input type="range" data-key="bgDim" data-num min="0" max="0.9" step="0.05"></div>
-        <div class="field"><label>Размытие <output id="o-bgBlur"></output></label><input type="range" data-key="bgBlur" data-num min="0" max="30" step="1"></div>
-        <div class="field"><label>Прозрачность карточек <output id="o-surfaceOpacity"></output></label><input type="range" data-key="surfaceOpacity" data-num min="0.3" max="1" step="0.02"></div>
+      <div class="card pane" data-pane="upload">
+        <h2>Wallpaper Engine</h2>
+        <div class="set">
+          <div><b>Обои из Wallpaper Engine</b><small>выбери папку с обоями или папку одной обоины</small></div>
+          <label class="btn filebtn" id="weBtn"><input type="file" id="weDir" webkitdirectory directory multiple>Выбрать папку…</label>
+        </div>
+        <div class="set">
+          <div><b>Живые обои</b><small>сцены и веб-обои целиком; на слабом ПК — экономия или превью</small></div>
+          <select data-combo="weMode">
+            <option value="max">Максимум · 60 кадров/с</option>
+            <option value="balance">Баланс · 30 кадров/с</option>
+            <option value="eco">Экономия · 24 кадра/с, 75%</option>
+            <option value="min">Минимум · 15 кадров/с, 50%</option>
+            <option value="preview">Только превью</option>
+          </select>
+        </div>
+        <label class="set"><div><b>Реакция на мышь</b><small>параллакс и интерактивные веб-обои</small></div><input type="checkbox" class="tg" data-key="weMouse"></label>
+        <span class="hint" id="weCount"></span>
+        <div class="we-grid" id="weGrid"></div>
+        <details class="more">
+          <summary>Где лежат обои и что поддерживается</summary>
+          <p>Подписки из Мастерской: <code>Steam\steamapps\workshop\content\431960</code>, свои: <code>Steam\steamapps\common\wallpaper_engine\projects\myprojects</code>. В самом Wallpaper Engine: ПКМ по обоине → «Открыть в проводнике».</p>
+          <p>Видео и веб-обои ставятся целиком. Сцены: слои, родные эффекты, маски, частицы, анимация, тексты, часы и дата (скрипты обоев работают в песочнице). Пока без звука и аудиовизуализации. У обоев-приложений (.exe) — только превью.</p>
+        </details>
       </div>
-      <div class="grid3">
-        <div class="field"><label>Стекло под карточками <output id="o-glassBlur"></output></label><input type="range" data-key="glassBlur" data-num min="0" max="30" step="1"></div>
+
+      <div class="card">
+        <h2>Вид</h2>
+        <div class="sliders">
+          <div class="field"><label>Затемнение <output id="o-bgDim"></output></label><input type="range" data-key="bgDim" data-num min="0" max="0.9" step="0.05"></div>
+          <div class="field"><label>Размытие <output id="o-bgBlur"></output></label><input type="range" data-key="bgBlur" data-num min="0" max="30" step="1"></div>
+          <div class="field"><label>Карточки <output id="o-surfaceOpacity"></output></label><input type="range" data-key="surfaceOpacity" data-num min="0.3" max="1" step="0.02"></div>
+          <div class="field"><label>Стекло <output id="o-glassBlur"></output></label><input type="range" data-key="glassBlur" data-num min="0" max="30" step="1"></div>
+        </div>
+        <p class="hint">Хорошо читается: затемнение 45–60%, стекло 14–22px, карточки 55–75%.</p>
+        <label class="set"><div><b>Непрозрачная страница</b><small>выключает прозрачность Zen и стили Zen Internet на FACEIT</small></div><input type="checkbox" class="tg" data-key="opaquePage"></label>
+        <label class="set"><div><b>Родной баннер на «Играть»</b><small>картинка FACEIT с затемнением сверху — закрывает верх твоего фона</small></div><input type="checkbox" class="tg" data-key="topFade"></label>
       </div>
-      <label class="switch"><input type="checkbox" data-key="topFade"><i></i>Оставить родной баннер FACEIT с затемнением сверху на странице «Играть» (по умолчанию убран — не закрывает твой фон)</label>
-      <label class="switch"><input type="checkbox" data-key="bgPauseBlur"><i></i>Пауза анимации фона, когда браузер не в фокусе (ты в игре или в другом окне)</label>
-      <label class="switch"><input type="checkbox" data-key="bgPauseRoom"><i></i>Пауза анимации фона в матчруме</label>
-      <p class="hint">В скрытой вкладке фон стоит на паузе всегда. Пауза работает для видео, пресетов и обоев Wallpaper Engine (GIF браузер остановить не даёт).</p>
-      <p class="hint">«Стекло» размывает фон под карточками FACEIT — фон остаётся, но не мешает читать. Работает с картинкой, GIF, видео и пресетами Particles/Matrix (у CSS-пресетов — через размытие браузера). Рекомендую: затемнение 45–60%, стекло 14–22px, прозрачность карточек 55–75% — тогда стекло хорошо видно, а текст читается.</p>
-      <div class="status" id="bgStatus"></div>
+
+      <div class="card">
+        <h2>Пауза</h2>
+        <label class="set"><div><b>Когда браузер не в фокусе</b><small>ты в игре или в другом окне — фон не тратит ресурсы</small></div><input type="checkbox" class="tg" data-key="bgPauseBlur"></label>
+        <label class="set"><div><b>В матчруме</b></div><input type="checkbox" class="tg" data-key="bgPauseRoom"></label>
+        <p class="hint">В скрытой вкладке фон на паузе всегда. GIF браузер остановить не даёт.</p>
+      </div>
     </section>
 
     <!-- ТЕМА -->
-    <section id="theme" class="card">
-      <h2>Тема</h2>
-      <label class="switch"><input type="checkbox" data-key="themeEnabled"><i></i>Применять тему к FACEIT</label>
-      <div class="grid2">
-        <div class="field">
-          <label>Режим</label>
-          <select data-key="themeMode">
-            <option value="auto">Авто — подбирать под цвета фона</option>
+    <section class="page" data-page="theme">
+      <h1>Тема</h1>
+      <div class="card">
+        <div class="set">
+          <div><b>Тема FACEIT</b><small>цвета акцента, карточек и текста</small></div>
+          <select data-combo="themeSel">
+            <option value="auto">Авто — под цвета фона</option>
             <option value="manual">Вручную</option>
+            <option value="off">Как на FACEIT</option>
           </select>
         </div>
-        <div class="field">
-          <label>Подобрать по любой картинке</label>
-          <label class="filebtn"><input type="file" id="themeFile" accept="image/*,video/mp4,video/webm">Выбрать картинку…</label>
+        <div class="set">
+          <div><b>Подобрать цвета</b><small id="themeFromBgSt">по текущему фону или по любой картинке</small></div>
+          <div class="row">
+            <button type="button" id="themeFromBg">По фону</button>
+            <label class="btn ghost filebtn"><input type="file" id="themeFile" accept="image/*,video/mp4,video/webm">По картинке…</label>
+          </div>
         </div>
-      </div>
-      <div class="field">
-        <label>Подобрать по текущему фону</label>
-        <div class="row wrap"><button type="button" id="themeFromBg">Тема по фону / обоям Wallpaper Engine</button><span class="hint" id="themeFromBgSt"></span></div>
-      </div>
-      <div class="field">
-        <label>Цвета из картинки <span class="hint">(клик — сделать акцентом, Shift+клик — вторым акцентом)</span></label>
-        <div class="swatches" id="swatches"></div>
-      </div>
-      <div class="colors" id="colors"></div>
-      <div class="field">
-        <label>Готовые темы</label>
-        <div class="theme-presets" id="themePresets"></div>
-      </div>
-      <label class="switch"><input type="checkbox" data-key="recolorSurfaces"><i></i>Перекрашивать фоны карточек FACEIT в цвета темы</label>
-      <label class="switch"><input type="checkbox" data-key="recolorAccent"><i></i>Заменять фирменный оранжевый FACEIT на акцент темы</label>
-      <div class="theme-preview" id="themePreview">
-        <div class="tp-head"><span class="tp-dot"></span>Матчрум <span class="tp-chip">Mirage</span></div>
-        <div class="tp-row"><span class="tp-lvl" id="tpLvl"></span><b>s1mple_fan</b><span class="tp-good">1.32</span><span class="tp-muted">ADR 88</span><span class="tp-btn">Принять</span></div>
+        <div class="field">
+          <label>Цвета из картинки <span class="hint">клик — акцент, Shift+клик — второй акцент</span></label>
+          <div class="swatches" id="swatches"></div>
+        </div>
+        <div class="colors" id="colors"></div>
+        <div class="field">
+          <label>Готовые темы</label>
+          <div class="theme-presets" id="themePresets"></div>
+        </div>
+        <label class="set"><div><b>Перекрашивать карточки</b><small>фоны блоков FACEIT в цвета темы</small></div><input type="checkbox" class="tg" data-key="recolorSurfaces"></label>
+        <label class="set"><div><b>Свой акцент вместо оранжевого</b><small>кнопки и подсветка FACEIT</small></div><input type="checkbox" class="tg" data-key="recolorAccent"></label>
+        <div class="theme-preview" id="themePreview">
+          <div class="tp-head"><span class="tp-dot"></span>Матчрум <span class="tp-chip">Mirage</span></div>
+          <div class="tp-row"><span class="tp-lvl" id="tpLvl"></span><b>s1mple_fan</b><span class="tp-good">1.32</span><span class="tp-muted">ADR 88</span><span class="tp-btn">Принять</span></div>
+        </div>
       </div>
     </section>
 
     <!-- УРОВНИ -->
-    <section id="levels" class="card">
-      <h2>Иконки уровней</h2>
-      <label class="switch"><input type="checkbox" data-key="levelIconsEnabled"><i></i>Заменять иконки уровней на сайте</label>
-      <div class="lvl-styles" id="lvlStyles"></div>
-      <div class="pane" id="customLvlPane">
-        <p class="hint">Загрузи картинку для каждого уровня (PNG/SVG/GIF). Для пустых слотов будет использовано «Кольцо».</p>
-        <div class="lvl-custom" id="lvlCustom"></div>
+    <section class="page" data-page="levels">
+      <h1>Уровни</h1>
+      <div class="card">
+        <label class="set"><div><b>Свои иконки уровней на сайте</b><small>в панелях Elovate выбранный стиль используется всегда</small></div><input type="checkbox" class="tg" data-key="levelIconsEnabled"></label>
+        <div class="lvl-styles" id="lvlStyles"></div>
+        <div class="pane" id="customLvlPane">
+          <p class="hint">Картинка для каждого уровня (PNG, SVG, GIF). Пустые — «Кольцо».</p>
+          <div class="lvl-custom" id="lvlCustom"></div>
+        </div>
       </div>
-      <p class="hint">В панелях расширения выбранный стиль используется всегда. Замена на самом сайте — best-effort: FACEIT иногда меняет вёрстку.</p>
-      <h3 class="sub-h">Уровни выше 10</h3>
-      <label class="switch"><input type="checkbox" data-key="extLevels"><i></i>Продолжать шкалу после 10 уровня (11–20) и показывать полоску Elo у 10+</label>
-      <div class="field" style="max-width:320px">
-        <label>Elo в одном уровне после 2000</label>
-        <select data-key="extStep" data-num>
-          <option value="150">150 — 20 уровень с 3351 Elo</option>
-          <option value="200">200 — 20 уровень с 4001 Elo</option>
-          <option value="250">250 — 20 уровень с 4501 Elo</option>
-        </select>
+      <div class="card">
+        <h2>Выше 10 уровня</h2>
+        <label class="set"><div><b>Уровни 11–20</b><small>шкала Elovate после 2000 Elo и полоска прогресса у 10+</small></div><input type="checkbox" class="tg" data-key="extLevels"></label>
+        <div class="set">
+          <div><b>Elo в одном уровне</b><small>после 2000</small></div>
+          <select data-key="extStep" data-num>
+            <option value="150">150 · 20 уровень с 3351</option>
+            <option value="200">200 · 20 уровень с 4001</option>
+            <option value="250">250 · 20 уровень с 4501</option>
+          </select>
+        </div>
+        <div class="ext-lvls" id="extLvls"></div>
+        <p class="hint">У самого FACEIT после 2001 Elo всегда 10 уровень — иконки 11–20 видно у тебя и у друзей с Elovate.</p>
       </div>
-      <div class="ext-lvls" id="extLvls"></div>
-      <p class="hint">Это шкала Elovate, а не FACEIT: у самого FACEIT после 2001 Elo всегда 10 уровень. Иконки 11–20 видно у тебя и у друзей с Elovate — в шапке «Играть», в карточках группы, в матчруме и профиле.</p>
     </section>
 
     <!-- ВЕТО -->
-    <section id="veto" class="card">
-      <h2>Автобан карт</h2>
-      <label class="switch"><input type="checkbox" data-key="vetoEnabled"><i></i>Включить в матчруме</label>
-      <div class="grid3">
-        <div class="field">
-          <label>Действие</label>
-          <select data-key="vetoAction">
-            <option value="suggest">Только подсказывать (подсветка)</option>
+    <section class="page" data-page="veto">
+      <h1>Автобан</h1>
+      <div class="card">
+        <div class="set">
+          <div><b>Автобан карт</b><small>когда ход не твой — ничего не нажимается</small></div>
+          <select data-combo="vetoRun">
+            <option value="suggest">Подсказывать (подсветка)</option>
             <option value="auto">Банить автоматически</option>
+            <option value="off">Выключен</option>
           </select>
         </div>
-        <div class="field">
-          <label>Как выбирать</label>
+        <div class="set">
+          <div><b>Какую карту банить</b><small>«умно» — карта с наибольшим перевесом соперника по WR</small></div>
           <select data-key="vetoMode">
             <option value="list">По моему списку</option>
-            <option value="smart">Умно — по статистике команд</option>
+            <option value="smart">Умно — по статистике</option>
           </select>
         </div>
-        <div class="field">
-          <label>Задержка перед баном, сек</label>
-          <input type="number" data-key="vetoDelay" data-num min="1" max="20" step="1">
+        <div class="set">
+          <div><b>Задержка перед баном</b></div>
+          <select data-key="vetoDelay" data-num>
+            <option value="1">1 с</option><option value="2">2 с</option><option value="3">3 с</option>
+            <option value="5">5 с</option><option value="8">8 с</option><option value="12">12 с</option>
+          </select>
         </div>
       </div>
-      <div class="field">
-        <label>Порядок банов <span class="hint">(сверху — баню первым; перетаскивай или жми стрелки)</span></label>
+      <div class="card">
+        <h2>Порядок банов</h2>
+        <p class="hint">Сверху — баню первым. Перетаскивай или жми стрелки.</p>
         <ol class="veto-list" id="vetoList"></ol>
       </div>
-      <p class="hint">Умный режим банит карту с наибольшей разницей WR в пользу соперника (нужен твой ник). Когда ход не твой — ничего не нажимается. Используй автоклик на свой риск.</p>
     </section>
 
-    <!-- ЧИСТЫЙ ФЕЙСИТ -->
-    <section id="clean" class="card">
-      <h2>Чистый фейсит</h2>
-      <label class="switch"><input type="checkbox" data-key="cleanFaceit"><i></i><b>Чистый фейсит</b> — убрать лишнее со страницы «Играть»</label>
-      <div class="sub" id="cleanSub">
-        <label class="switch"><input type="checkbox" data-key="cleanHeader"><i></i>Шапка без миссий и сезонной медали, шкала уровня на всю ширину</label>
-        <label class="switch"><input type="checkbox" data-key="cleanQueues"><i></i>Типы матча — три кнопки «Стандартный», «Супер матч», «Премиум» без описаний</label>
-        <label class="switch"><input type="checkbox" data-key="cleanLadders"><i></i>Убрать раздел «Ладдеры»</label>
-        <label class="switch"><input type="checkbox" data-key="cleanCenter"><i></i>Страница по центру экрана и крупнее — без пустого места снизу</label>
-        <label class="switch"><input type="checkbox" data-key="cleanNav"><i></i>Сворачиваемая левая панель (кнопка ‹ у логотипа, остаются только иконки)</label>
+    <!-- «ИГРАТЬ» -->
+    <section class="page" data-page="play">
+      <h1>«Играть»</h1>
+      <div class="card">
+        <div class="set">
+          <div><b>Вид страницы «Играть»</b><small>«Чистый» убирает лишнее, Zero — компактный минимализм</small></div>
+          <select data-combo="playPage">
+            <option value="off">Как на FACEIT</option>
+            <option value="clean">Чистый фейсит</option>
+            <option value="zero">Faceit Zero</option>
+          </select>
+        </div>
+        <div class="sub" id="cleanSub" data-when="playPage=clean">
+          <label class="set"><div><b>Шапка без миссий и медали</b><small>шкала уровня на всю ширину</small></div><input type="checkbox" class="tg" data-key="cleanHeader"></label>
+          <label class="set"><div><b>Компактные типы матча</b><small>три кнопки без описаний</small></div><input type="checkbox" class="tg" data-key="cleanQueues"></label>
+          <label class="set"><div><b>Без «Ладдеров»</b></div><input type="checkbox" class="tg" data-key="cleanLadders"></label>
+          <label class="set"><div><b>Страница по центру</b><small>крупнее и без пустого места снизу</small></div><input type="checkbox" class="tg" data-key="cleanCenter"></label>
+          <label class="set"><div><b>Сворачиваемая левая панель</b><small>кнопка ‹ у логотипа</small></div><input type="checkbox" class="tg" data-key="cleanNav"></label>
+        </div>
+        <p class="hint" data-when="playPage=zero">Остаются ранг, друзья и кнопка «Играть». Режим матча — стрелкой рядом с кнопкой; карты и очередь — те, что были выбраны.</p>
       </div>
     </section>
 
-    <!-- FACEIT ZERO -->
-    <section id="zero" class="card">
-      <h2>Faceit Zero</h2>
-      <label class="switch"><input type="checkbox" data-key="zeroFaceit"><i></i><b>Faceit Zero</b> — компактная минималистичная страница «Играть»</label>
-      <p class="hint">На странице «Играть» остаются только ранг (уровень, Elo, прогресс, место), карточки друзей и кнопка «Играть» — без сезонов, бейджей, поиска группы, вкладок, режимов, серверов, статистики и плашки «Europe 5v5 Queue». Короткие подписи, компактные размеры, лёгкий блик на кнопке старта. Режим (Стандартный / Супер матч / Премиум) выбирается стрелкой рядом с «Играть»; карты и очередь — те, что были выбраны, поменять их можно, выключив Zero.</p>
-    </section>
-
-    <!-- ДОП -->
-    <section id="extra" class="card">
-      <h2>Дополнительно</h2>
-      <label class="switch"><input type="checkbox" data-key="matchSound"><i></i>Звук, когда найден матч</label>
-      <label class="switch"><input type="checkbox" data-key="matchNotify"><i></i>Системное уведомление, если вкладка в фоне</label>
-      <label class="switch"><input type="checkbox" data-key="autoAccept"><i></i>Автоматически принимать матч</label>
-      <label class="switch"><input type="checkbox" data-key="autoConnect"><i></i>Автоконнект: нажимать «Подключиться», когда сервер готов (1 раз на матч)</label>
-      <div class="field" style="max-width:280px">
-        <label>Задержка автоконнекта, сек</label>
-        <input type="number" data-key="autoConnectDelay" data-num min="0" max="30" step="1">
+    <!-- ЕЩЁ -->
+    <section class="page" data-page="extra">
+      <h1>Ещё</h1>
+      <div class="card">
+        <h2>Матч найден</h2>
+        <label class="set"><div><b>Звук</b></div><input type="checkbox" class="tg" data-key="matchSound"></label>
+        <label class="set"><div><b>Уведомление</b><small>если вкладка FACEIT в фоне</small></div><input type="checkbox" class="tg" data-key="matchNotify"></label>
+        <label class="set"><div><b>Принимать автоматически</b></div><input type="checkbox" class="tg" data-key="autoAccept"></label>
+        <label class="set"><div><b>Автоконнект</b><small>жмёт «Подключиться», когда сервер готов (раз на матч)</small></div><input type="checkbox" class="tg" data-key="autoConnect"></label>
+        <div class="set" data-when="autoConnect">
+          <div><b>Задержка автоконнекта</b><small>Zen спросит про Steam — поставь «Всегда разрешать»</small></div>
+          <select data-key="autoConnectDelay" data-num>
+            <option value="0">сразу</option><option value="1">1 с</option><option value="2">2 с</option>
+            <option value="3">3 с</option><option value="5">5 с</option><option value="10">10 с</option>
+          </select>
+        </div>
       </div>
-      <p class="hint">Firefox/Zen при первом подключении спросит, открыть ли ссылку в Steam — поставь галочку «Всегда разрешать» для faceit.com, иначе диалог будет появляться каждый раз.</p>
-      <label class="switch"><input type="checkbox" data-key="sessionWidget"><i></i>Виджет «Сегодня»: матчи, W/L, Elo ± и K/D за день (перетаскивается)</label>
-      <label class="switch"><input type="checkbox" data-key="matchRecap"><i></i>Сводка после матча: результат, K/D, Elo ±, новый уровень</label>
-      <div class="row wrap">
-        <button id="exportBtn" type="button" class="ghost">Экспорт настроек</button>
-        <label class="filebtn ghost"><input type="file" id="importFile" accept="application/json">Импорт…</label>
-        <button id="clearCache" type="button" class="ghost">Очистить кэш API</button>
-        <button id="resetAll" type="button" class="danger">Сбросить всё</button>
+      <div class="card">
+        <h2>Виджеты</h2>
+        <label class="set"><div><b>«Сегодня»</b><small>матчи, W/L, Elo ± и K/D за день</small></div><input type="checkbox" class="tg" data-key="sessionWidget"></label>
+        <label class="set"><div><b>Сводка после матча</b><small>результат, K/D, Elo ±, новый уровень</small></div><input type="checkbox" class="tg" data-key="matchRecap"></label>
+      </div>
+      <div class="card">
+        <h2>Данные</h2>
+        <div class="row wrap">
+          <button id="exportBtn" type="button" class="ghost">Экспорт настроек</button>
+          <label class="btn ghost filebtn"><input type="file" id="importFile" accept="application/json">Импорт…</label>
+          <button id="clearCache" type="button" class="ghost">Очистить кэш</button>
+          <button id="resetAll" type="button" class="danger">Сбросить всё</button>
+        </div>
       </div>
     </section>
   </main>
+
+  <div class="saved" id="saved">Сохранено</div>
 
   <script src="../lib/config.js"></script>
   <script src="../lib/common.js"></script>
