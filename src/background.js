@@ -81,6 +81,57 @@ async function apiGet(path, fresh) {
   return p;
 }
 
+/* Пати в матчах: внутренний API FACEIT отдаёт partyId у каждого игрока (публично, без входа).
+   Храним размер пати каждого игрока по матчу — это не меняется, кэш постоянный (storage). */
+const PARTY_KEY = 'cache:parties';
+let partyCache = null;
+async function partyStore() {
+  if (!partyCache) {
+    const r = await ext.storage.local.get(PARTY_KEY);
+    partyCache = (r && r[PARTY_KEY]) || {};
+  }
+  return partyCache;
+}
+let partySaveT = 0;
+function partySave() {
+  clearTimeout(partySaveT);
+  partySaveT = setTimeout(() => {
+    const ids = Object.keys(partyCache);
+    if (ids.length > 4000) for (const id of ids.slice(0, ids.length - 3000)) delete partyCache[id];
+    ext.storage.local.set({ [PARTY_KEY]: partyCache });
+  }, 1500);
+}
+async function fetchParty(id) {
+  const r = await fetch('https://www.faceit.com/api/match/v2/match/' + encodeURIComponent(id), { credentials: 'omit', headers: { Accept: 'application/json' } });
+  if (r.status === 429) throw httpErr('RATE_LIMIT', 429);
+  if (!r.ok) throw httpErr('HTTP_' + r.status, r.status);
+  const j = await r.json();
+  const m = (j && j.payload) || j || {};
+  const out = {};
+  for (const f of ['faction1', 'faction2']) {
+    const ros = (m.teams && m.teams[f] && m.teams[f].roster) || [];
+    const cnt = {};
+    for (const x of ros) if (x.partyId) cnt[x.partyId] = (cnt[x.partyId] || 0) + 1;
+    for (const x of ros) if (x.id) out[x.id] = x.partyId ? cnt[x.partyId] : 1;
+  }
+  return out;
+}
+async function parties(ids) {
+  const store = await partyStore();
+  const res = {};
+  const need = [];
+  for (const id of ids || []) {
+    if (!id) continue;
+    if (store[id]) res[id] = store[id];
+    else need.push(id);
+  }
+  await Promise.all(need.slice(0, 120).map((id) => schedule(() => fetchParty(id)).then((v) => {
+    if (v && Object.keys(v).length) { store[id] = v; res[id] = v; }
+  }, () => {})));
+  if (need.length) partySave();
+  return res;
+}
+
 function handle(msg) {
   switch (msg && msg.type) {
     case 'api':
@@ -102,6 +153,8 @@ function handle(msg) {
           message: msg.message || '',
         })
       ).then(() => true, () => false);
+    case 'parties':
+      return parties(msg.ids).then((data) => ({ data }), (e) => ({ error: String(e && e.message || e) }));
     case 'clearCache':
       mem.clear();
       return Promise.resolve(true);
