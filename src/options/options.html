@@ -109,7 +109,7 @@
             <label class="filebtn" id="weBtn"><input type="file" id="weDir" webkitdirectory directory multiple>Из Wallpaper Engine…</label>
             <span class="hint" id="weCount"></span>
           </div>
-          <p class="hint">Выбери папку с обоями Wallpaper Engine — подписки из Мастерской лежат в <code>Steam\steamapps\workshop\content\431960</code>, свои — в <code>Steam\steamapps\common\wallpaper_engine\projects\myprojects</code>. Можно выбрать и папку одной обоины (в Wallpaper Engine: ПКМ по обоине → «Открыть в проводнике»). Видео и веб-обои ставятся целиком, веб-обои реагируют на мышь. Сцены рисуются упрощённо: слои, параллакс, простые эффекты и частицы. Без звука и аудиовизуализации. У обоев-приложений (.exe) — только превью.</p>
+          <p class="hint">Выбери папку с обоями Wallpaper Engine — подписки из Мастерской лежат в <code>Steam\steamapps\workshop\content\431960</code>, свои — в <code>Steam\steamapps\common\wallpaper_engine\projects\myprojects</code>. Можно выбрать и папку одной обоины (в Wallpaper Engine: ПКМ по обоине → «Открыть в проводнике»). Видео и веб-обои ставятся целиком, веб-обои реагируют на мышь. Сцены: слои, родные эффекты WE, маски и слои-композиции, частицы, тексты, часы и дата (скрипты обоев работают в песочнице). Без звука и аудиовизуализации. У обоев-приложений (.exe) — только превью.</p>
           <label class="switch"><input type="checkbox" data-key="weFull"><i></i>Запускать сцены и веб-обои целиком (выкл. — только превью, легче для слабых ПК)</label>
           <label class="switch"><input type="checkbox" data-key="weMouse"><i></i>Обои реагируют на мышь (параллакс, интерактивные веб-обои)</label>
           <div class="we-grid" id="weGrid"></div>
@@ -131,6 +131,7 @@
       <div class="grid3">
         <div class="field"><label>Стекло под карточками <output id="o-glassBlur"></output></label><input type="range" data-key="glassBlur" data-num min="0" max="30" step="1"></div>
       </div>
+      <label class="switch"><input type="checkbox" data-key="topFade"><i></i>Оставить родной баннер FACEIT с затемнением сверху на странице «Играть» (по умолчанию убран — не закрывает твой фон)</label>
       <label class="switch"><input type="checkbox" data-key="bgPauseBlur"><i></i>Пауза анимации фона, когда браузер не в фокусе (ты в игре или в другом окне)</label>
       <label class="switch"><input type="checkbox" data-key="bgPauseRoom"><i></i>Пауза анимации фона в матчруме</label>
       <p class="hint">В скрытой вкладке фон стоит на паузе всегда. Пауза работает для видео, пресетов и обоев Wallpaper Engine (GIF браузер остановить не даёт).</p>
@@ -154,6 +155,10 @@
           <label>Подобрать по любой картинке</label>
           <label class="filebtn"><input type="file" id="themeFile" accept="image/*,video/mp4,video/webm">Выбрать картинку…</label>
         </div>
+      </div>
+      <div class="field">
+        <label>Подобрать по текущему фону</label>
+        <div class="row wrap"><button type="button" id="themeFromBg">Тема по фону / обоям Wallpaper Engine</button><span class="hint" id="themeFromBgSt"></span></div>
       </div>
       <div class="field">
         <label>Цвета из картинки <span class="hint">(клик — сделать акцентом, Shift+клик — вторым акцентом)</span></label>

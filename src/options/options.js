@@ -442,6 +442,34 @@
     const c = FZ.hslHex(hsl.h, Math.max(0.55, hsl.s), Math.max(0.5, Math.min(0.66, hsl.l)));
     save({ theme: { [e.shiftKey ? 'accent2' : 'accent']: c }, themeMode: 'manual' });
   };
+  // тема по текущему фону: загруженный файл, обои WE (превью или самая крупная картинка из обоев), ссылка, пресет
+  $('#themeFromBg').onclick = async () => {
+    const st = (t) => { $('#themeFromBgSt').textContent = t; };
+    if (!S.bgEnabled) return st('Фон выключен — сначала поставь фон');
+    st('Подбираю…');
+    let t = null;
+    if (S.bgType === 'preset') {
+      if (FZ.PRESET_THEMES[S.bgPreset]) t = { theme: { ...FZ.PRESET_THEMES[S.bgPreset] }, themeSwatches: [] };
+    } else if (S.bgType === 'url') {
+      if (S.bgUrl) t = await autoThemeFrom(S.bgUrl, /\.(mp4|webm|ogv|mov)(\?|#|$)/i.test(S.bgUrl) ? 'video' : 'image');
+    } else {
+      const m = await FZ.getMedia('bg');
+      if (m) {
+        const cands = [];
+        const tiny = !m.data || m.data.length < 400; // заглушка 1×1 вместо превью
+        if (!tiny) cands.push([m.data, String(m.mime || '').startsWith('video') ? 'video' : 'image']);
+        if (m.we && m.we.files) {
+          // у видео-обоев и обоев без превью берём сам файл/картинки из папки
+          const imgs = Object.entries(m.we.files).filter(([k, v]) => /\.(jpe?g|png|webp|gif|mp4|webm)$/i.test(k) && typeof v === 'string').sort((a, b) => b[1].length - a[1].length);
+          for (const [k, v] of imgs.slice(0, 2)) cands.push([v, /\.(mp4|webm)$/i.test(k) ? 'video' : 'image']);
+        }
+        for (const [src, kind] of cands) { t = await autoThemeFrom(src, kind); if (t) break; }
+      }
+    }
+    if (!t) return st('Не получилось достать цвета из фона');
+    await save({ ...t, themeEnabled: true });
+    st('✓ Тема подобрана по фону');
+  };
   $('#themeFile').onchange = async (e) => {
     const f = e.target.files[0];
     if (!f) return;
