@@ -46,6 +46,12 @@
 
   /* ---------- 2. Иконки 11–20 ---------- */
   const ICON_SEL = 'svg[data-level], svg[class*="SkillIcon"]';
+  // ширина блока без наших вставок (чип «+N до 15» в профиле расширяет блок — иначе иконка мигала и откатывалась на 10)
+  function ownWidth(box) {
+    let w = box.getBoundingClientRect().width;
+    for (const c of box.children) if (c.classList.contains('fz-root')) w -= c.getBoundingClientRect().width;
+    return w;
+  }
   function iconElo(svg) {
     // шапка «Играть»: Elo в соседней строке виджета
     const widget = svg.closest('[class*="widgetContainer"]');
@@ -53,20 +59,27 @@
       const e = widget.querySelector('[class*="eloValueRow"] [class*="_elo"]');
       return e ? parseElo(e.textContent) : 0;
     }
-    // плашка «иконка + Elo» (карточки группы, лобби, матчрум): ищем число рядом, в маленьком блоке
+    // плашка «иконка + Elo» (карточка сезона в профиле, группы, лобби, матчрум): ищем число рядом, в маленьком блоке
     let box = svg.parentElement;
     for (let i = 0; i < 3 && box; i++, box = box.parentElement) {
       if (box.closest('.fz-root')) return 0;
-      if (box.getBoundingClientRect().width > 220) break;
+      if (ownWidth(box) > 240) break;
       const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
       let n;
       while ((n = w.nextNode())) {
-        if (svg.contains(n)) continue;
+        if (svg.contains(n) || (n.parentElement && n.parentElement.closest('.fz-root'))) continue;
         const v = parseElo(n.nodeValue.trim());
         if (v > 100) return v;
       }
     }
     return 0;
+  }
+  // уровень, который FACEIT сам показывает на иконке (data-level или цифра внутри)
+  function nativeLevel(svg) {
+    const dl = svg.getAttribute('data-level');
+    if (dl) return +dl || 0;
+    const t = svg.querySelector('text');
+    return t ? +t.textContent.trim() || 0 : 0;
   }
   function unswap(svg) {
     svg.classList.remove('fz-xl-hide');
@@ -76,7 +89,10 @@
   function swapIcons() {
     for (const svg of document.querySelectorAll(ICON_SEL)) {
       if (svg.closest('.fz-root')) continue;
-      const elo = on() ? iconElo(svg) : 0;
+      let elo = on() ? iconElo(svg) : 0;
+      // Elo на время пропал из вёрстки (перерисовка, сдвиг блока), а иконка всё та же «10» — держим прошлый уровень
+      if (!elo && on() && svg.__fzElo && nativeLevel(svg) === 10) elo = svg.__fzElo;
+      svg.__fzElo = elo > 2000 ? elo : 0;
       const lvl = elo > 2000 ? FZ.levelFromElo(elo) : 0;
       if (lvl <= 10) { if (svg.classList.contains('fz-xl-hide')) unswap(svg); continue; }
       let span = svg.previousElementSibling;
