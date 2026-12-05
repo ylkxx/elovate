@@ -29,6 +29,7 @@ m = {
     'background': {'service_worker': 'background-sw.js'},
     'content_scripts': ff['content_scripts'],
     'options_ui': ff['options_ui'],
+    'web_accessible_resources': [{'resources': ff.get('web_accessible_resources', []), 'matches': ['https://www.faceit.com/*']}],
     'action': {
         'default_popup': ff['browser_action']['default_popup'],
         'default_icon': ff['browser_action']['default_icon'],
