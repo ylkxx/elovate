@@ -399,7 +399,9 @@
     const isV = (m.mime || '').startsWith('video');
     let bytes = m.data.length * 0.75;
     if (m.we) for (const v of Object.values(m.we.files || {})) bytes += v.length * 0.75;
-    const kind = m.we ? (m.we.type === 'scene' ? 'Wallpaper Engine · сцена' : 'Wallpaper Engine · веб') : isV ? 'видео' : 'изображение';
+    // обои, выбранные старой версией (до 3.1), сохранены только превью — подсказываем выбрать заново
+    const old = !m.we && !isV && / \(Wallpaper Engine\)$/.test(m.name || '');
+    const kind = m.we ? (m.we.type === 'scene' ? 'Wallpaper Engine · сцена' : 'Wallpaper Engine · веб') : old ? 'превью из старой версии — выбери обои заново, чтобы они ожили' : isV ? 'видео' : 'изображение';
     box.innerHTML = `<div class="mp-thumb"></div><div><b></b><small>${kind} · ${(bytes / 1048576).toFixed(1)} МБ</small></div><button type="button" class="ghost" id="delMedia">Удалить</button>`;
     box.querySelector('b').textContent = m.name || 'файл';
     const th = box.querySelector('.mp-thumb');
