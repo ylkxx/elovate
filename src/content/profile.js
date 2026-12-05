@@ -210,23 +210,42 @@
       const oc = document.querySelector('aside[class*="SecondaryContent"] [class*="OtherContent"]');
       if (!oc) return;
       const kids = [...oc.children].filter((c) => !c.classList.contains('fz-side'));
-      const byText = (re) => kids.find((c) => re.test((c.innerText || '').trim()));
+      // текстовые узлы по порядку, без подписей внутри svg — не зависит от того, спрятан ли блок
+      // (у скрытого элемента innerText в Firefox склеивает строки в одну)
+      const texts = (el) => {
+        const out = [];
+        if (!el) return out;
+        const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let n;
+        while ((n = w.nextNode())) { const t = n.nodeValue.trim(); if (t && !(n.parentElement && n.parentElement.closest('svg'))) out.push(t); }
+        return out;
+      };
+      const byText = (re) => kids.find((c) => re.test(texts(c)[0] || ''));
       const about = byText(/^(Участник с|Member since)/i);
       const hist = byText(/^(История игр|Game history)/i);
       const act = byText(/^(Недавняя активность|Recent activity)/i) || kids.find((c) => c.querySelector('[data-testid="activity-cell"]'));
       const guest = byText(/^(Гостевая книга|Guestbook)/i);
       if (!about && !hist && !act) return;
-      const sig = [about, hist, act].map((x) => (x ? x.innerText.length : 0)).join(':');
+      const sig = [about, hist, act].map((x) => texts(x).join('|').length).join(':');
       let card = oc.querySelector(':scope > .fz-side');
       if (!card || card.dataset.sig !== sig) {
-        const lines = (el) => (el ? el.innerText.split('\n').map((t) => t.trim()).filter(Boolean) : []);
+        const lines = texts;
         const al = lines(about);
-        const since = (al.find((t) => /^(Участник с|Member since)/i.test(t)) || '').replace(/^(Участник с|Member since)\s*/i, '');
+        // «Участник с» и дата — часто отдельные текстовые узлы
+        const si = al.findIndex((t) => /^(Участник с|Member since)/i.test(t));
+        let since = si >= 0 ? al[si].replace(/^(Участник с|Member since)\s*/i, '') : '';
+        if (si >= 0 && !since && al[si + 1]) since = al[si + 1];
         const flag = about && about.querySelector('[data-testid^="flag-icon"]');
-        const country = flag ? (flag.closest('span, div').parentElement.innerText || '').trim() : '';
+        const country = flag ? texts(flag.closest('span, div').parentElement).join(' ') : '';
         const steam = about && about.querySelector('a[href*="steamcommunity"]');
         const hl = lines(hist), games = [];
-        for (let i = 1; i < hl.length; i++) if (/^\d[\d\s]*\s*(матч|match)/i.test(hl[i])) games.push(`${FZ.esc(hl[i - 1])} <i>${FZ.esc(hl[i].match(/^[\d\s]+/)[0].trim())}</i>`);
+        for (let i = 1; i < hl.length; i++) {
+          // «109 матчей» одним узлом или «109» + «матчей»
+          const one = hl[i].match(/^(\d[\d\s]*)\s*(матч|match)/i);
+          const two = /^\d[\d\s]*$/.test(hl[i]) && /^(матч|match)/i.test(hl[i + 1] || '') ? hl[i] : null;
+          const n = one ? one[1] : two;
+          if (n) games.push(`${FZ.esc(hl[i - 1])} <i>${FZ.esc(n.trim())}</i>`);
+        }
         let days = null, total = 0, played = null;
         if (act) {
           const cells = [...act.querySelectorAll('[data-testid="activity-cell"]')];
@@ -238,7 +257,7 @@
             const idle = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0]; // самый частый цвет — пустые дни
             days = bg.filter((b) => b !== idle && !/rgba\(\d+, \d+, \d+, 0\)/.test(b)).length;
           }
-          const m = (act.innerText || '').match(/(\d[\d\s]*)\s*(Сыгранн|matches played|played)/i);
+          const m = texts(act).join(' ').match(/(\d[\d\s]*)\s*(Сыгранн|matches played|played)/i);
           if (m) played = +m[1].replace(/\s/g, '');
         }
         const word = (n, a, b, c) => { const k = n % 100, j = n % 10; return k > 10 && k < 20 ? c : j === 1 ? a : j > 1 && j < 5 ? b : c; };
@@ -254,7 +273,7 @@
       }
       for (const c of [about, hist, act, guest]) if (c) c.classList.add('fz-native-hidden');
       // разделители FACEIT между спрятанными блоками
-      for (const c of kids) if (/Divider/.test(c.className) || (!c.innerText.trim() && !c.querySelector('img, svg'))) c.classList.add('fz-native-hidden');
+      for (const c of kids) if (/Divider/.test(c.className) || (!texts(c).length && !c.querySelector('img, svg'))) c.classList.add('fz-native-hidden');
     },
 
     startInline() {
