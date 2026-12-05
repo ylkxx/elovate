@@ -499,7 +499,7 @@ html.fz-zero [class*="styles__PartyControlContainer"] { height: 0 !important; mi
 html.fz-zero [class*="styles__PartyControlContainer"]:not(:has([class*="PartyControl__LeaveSlot"] button)) { display: none !important; }
 /* нижняя панель — только кнопка «Играть», без фона и рамки */
 html.fz-zero [class*="Matchmaking__PlayBarContainer"] [class*="styles__Container"]:has(> [class*="PlayButtonSlot"]) { display: flex !important; justify-content: center !important; align-items: center !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: none !important; }
-html.fz-zero [class*="Matchmaking__PlayBarContainer"] [class*="styles__Container"]:has(> [class*="PlayButtonSlot"]) > :not([class*="PlayButtonSlot"]) { display: none !important; }
+html.fz-zero [class*="Matchmaking__PlayBarContainer"] [class*="styles__Container"]:has(> [class*="PlayButtonSlot"]) > :not([class*="PlayButtonSlot"]):not(.fz-mode-btn) { display: none !important; }
 html.fz-zero [class*="Matchmaking__PlayBarContainer"] [class*="PlayButtonSlot"] { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; }
 html.fz-zero .fz-noskin { background: none !important; border-color: transparent !important; box-shadow: none !important; backdrop-filter: none !important; }
 html.fz-zero [class*="PlayButtonSlot"] [class*="PlayButtonWrapper"],
@@ -523,3 +523,36 @@ html.fz-zero [class*="widgetContainer"] > .fz-xl { width: 56px !important; heigh
 html.fz-zero .fz-xp { margin-top: 4px; gap: 2px; }
 html.fz-zero .fz-xp-track { height: 4px; }
 html.fz-zero .fz-xp-labels { font-size: 10px; }
+
+/* ---- Zero: стрелка выбора режима у кнопки «Играть» ---- */
+html.fz-zero [class*="Matchmaking__PlayBarContainer"] [class*="styles__Container"]:has(> .fz-mode-btn) { gap: 2px !important; }
+html.fz-zero [class*="PlayButtonSlot"]:has(+ .fz-mode-btn) button { border-top-right-radius: 3px !important; border-bottom-right-radius: 3px !important; }
+.fz-mode-btn {
+  width: var(--zh-play, 40px); height: var(--zh-play, 40px); flex: 0 0 auto; padding: 0; border: 0;
+  border-radius: 3px var(--zr, 10px) var(--zr, 10px) 3px; background: #ff5500; color: #fff;
+  display: grid; place-items: center; cursor: pointer; transition: filter .15s;
+}
+.fz-mode-btn:hover { filter: brightness(1.08); }
+.fz-mode-btn svg { transition: transform .2s ease; }
+.fz-mode-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.fz-mode-btn.fz-mode-off { filter: saturate(.2) brightness(.7); }
+#fz-mode-menu {
+  position: fixed; z-index: 2147483000; padding: 6px; border-radius: 12px;
+  background: rgba(18, 18, 22, .97); border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .5); backdrop-filter: blur(14px);
+  display: flex; flex-direction: column; gap: 2px; animation: fz-mode-in .14s ease-out;
+}
+@keyframes fz-mode-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.fz-mode-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 10px;
+  border: 0; border-radius: 8px; background: none; color: rgba(255, 255, 255, .78);
+  font: 600 13px/1 Geist, Inter, system-ui, sans-serif; text-align: left; cursor: pointer;
+}
+.fz-mode-item:hover:not(:disabled) { background: rgba(255, 255, 255, .06); color: #fff; }
+.fz-mode-item[aria-checked="true"] { color: #fff; }
+.fz-mode-item:disabled { opacity: .4; cursor: not-allowed; }
+.fz-mode-ic { width: 16px; height: 16px; display: grid; place-items: center; flex: 0 0 auto; }
+.fz-mode-ic svg, .fz-mode-ic i { width: 16px !important; height: 16px !important; }
+.fz-mode-ck { margin-left: auto; display: grid; place-items: center; opacity: 0; color: var(--fz-accent, #ff5500); }
+.fz-mode-item[aria-checked="true"] .fz-mode-ck { opacity: 1; }
+.fz-mode-empty { padding: 10px 12px; font: 12px/1.3 system-ui, sans-serif; color: rgba(255, 255, 255, .5); }

@@ -127,6 +127,115 @@
     if (els.length && FZ.refresh) FZ.refresh(); // вернуть подложку теме
   }
 
+  /* ---------- Faceit Zero: выбор режима из кнопки «Играть» ----------
+     Панель режимов в Zero скрыта, но остаётся в DOM. Стрелка рядом с «Играть» открывает
+     меню; пункт меню нажимает настоящую радиокнопку FACEIT (queue-selection), так что
+     вся логика очереди, премиума и лидера группы остаётся родной. */
+  const CHECK_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const CARET_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6.5 9.5l5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function queueCards() {
+    return [...document.querySelectorAll('[class*="QueueSelectorContainer"] > [class*="styles__Container"]')].map((c) => {
+      const input = c.querySelector('input[type="radio"]');
+      const label = c.querySelector('[class*="styles__Row"] > label');
+      const raw = label ? label.textContent.trim() : '';
+      const icon = c.querySelector('[class*="Title__IconWrapper"]');
+      const cls = label ? String(label.className) : '';
+      return {
+        input,
+        name: QUEUE_NAMES[raw.toLowerCase()] || raw,
+        icon: icon ? icon.innerHTML : '',
+        checked: !!(input && input.checked),
+        disabled: !input || input.disabled || /disabled|notAllowed/.test(cls),
+      };
+    }).filter((q) => q.input && q.name);
+  }
+  // панель режимов есть только на вкладке «Тип матча» — если открыта «Карты», переключаем
+  function ensureModeTab() {
+    if (document.querySelector('[class*="QueueSelectorContainer"]')) return true;
+    const tab = [...document.querySelectorAll('[class*="PlayBarTabNavigationItem__Container"]')]
+      .find((t) => /^(тип матча|режим|match type|mode)/i.test(t.textContent.trim()));
+    if (tab) tab.click();
+    return false;
+  }
+  function closeModeMenu() {
+    const m = document.getElementById('fz-mode-menu');
+    if (m) m.remove();
+    const b = document.getElementById('fz-mode-btn');
+    if (b) b.setAttribute('aria-expanded', 'false');
+  }
+  function renderModeMenu(btn) {
+    let menu = document.getElementById('fz-mode-menu');
+    const qs = queueCards();
+    if (!menu) {
+      menu = document.createElement('div');
+      menu.id = 'fz-mode-menu';
+      menu.className = 'fz-root';
+      menu.setAttribute('role', 'menu');
+      document.body.appendChild(menu);
+    }
+    menu.innerHTML = qs.length
+      ? qs.map((q, i) => `<button type="button" class="fz-mode-item" role="menuitemradio" aria-checked="${q.checked}" data-i="${i}" ${q.disabled ? 'disabled title="Сейчас недоступно (лидер группы, премиум или токены)"' : ''}>
+          <span class="fz-mode-ic">${q.icon}</span><span>${FZ.esc ? FZ.esc(q.name) : q.name}</span><span class="fz-mode-ck">${CHECK_SVG}</span></button>`).join('')
+      : '<div class="fz-mode-empty">Загружаю режимы…</div>';
+    menu.onclick = (e) => {
+      const it = e.target.closest('.fz-mode-item');
+      if (!it || it.disabled) return;
+      const q = queueCards()[+it.dataset.i];
+      if (q && q.input && !q.input.checked) q.input.click();
+      closeModeMenu();
+      setTimeout(syncModeBtn, 150);
+    };
+    const r = btn.getBoundingClientRect();
+    const w = Math.max(220, r.width);
+    menu.style.minWidth = w + 'px';
+    menu.style.top = Math.round(r.bottom + 8) + 'px';
+    menu.style.left = Math.round(Math.min(innerWidth - w - 12, Math.max(12, r.right - w))) + 'px';
+  }
+  function syncModeBtn() {
+    const btn = document.getElementById('fz-mode-btn');
+    if (!btn) return;
+    const cur = queueCards().find((q) => q.checked);
+    const t = cur ? `Режим: ${cur.name}` : 'Выбрать режим';
+    if (btn.title !== t) { btn.title = t; btn.setAttribute('aria-label', t); }
+    const play = document.querySelector('[class*="PlayButtonSlot"] button');
+    if (play) {
+      const cs = getComputedStyle(play);
+      btn.style.backgroundColor = cs.backgroundColor;
+      btn.style.color = cs.color;
+      btn.classList.toggle('fz-mode-off', play.disabled);
+    }
+  }
+  function modeButton() {
+    const slot = document.querySelector('[class*="Matchmaking__PlayBarContainer"] [class*="PlayButtonSlot"]');
+    let btn = document.getElementById('fz-mode-btn');
+    if (!zero() || !slot) { if (btn) btn.remove(); closeModeMenu(); return; }
+    if (!btn || btn.previousElementSibling !== slot) {
+      if (btn) btn.remove();
+      btn = document.createElement('button');
+      btn.id = 'fz-mode-btn';
+      btn.type = 'button';
+      btn.className = 'fz-root fz-mode-btn';
+      btn.setAttribute('aria-haspopup', 'menu');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.innerHTML = CARET_SVG;
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (document.getElementById('fz-mode-menu')) return closeModeMenu();
+        btn.setAttribute('aria-expanded', 'true');
+        if (ensureModeTab()) renderModeMenu(btn);
+        else { renderModeMenu(btn); setTimeout(() => document.getElementById('fz-mode-menu') && renderModeMenu(btn), 250); }
+      });
+      slot.after(btn);
+    }
+    syncModeBtn();
+  }
+  document.addEventListener('mousedown', (e) => {
+    if (!e.target.closest('#fz-mode-menu, #fz-mode-btn')) closeModeMenu();
+  }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModeMenu(); });
+  window.addEventListener('resize', closeModeMenu);
+
   /* подсказки у иконок в свёрнутой панели */
   function navTitles() {
     for (const t of document.querySelectorAll('[class*="styles__MainNavWrapper"] [class*="NavControlText"]')) {
@@ -219,6 +328,7 @@
     if (on('cleanNav')) navTitles();
     if (zero()) { retext(); noskin(); wasZero = true; }
     else if (wasZero) { unretext(); unnoskin(); wasZero = false; }
+    modeButton();
     navToggle();
     if (holder() !== fitHolder || !fitHolder) fit(); // размеры дальше отслеживает ResizeObserver
   }
