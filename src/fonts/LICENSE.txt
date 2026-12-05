@@ -1,0 +1,6 @@
+Unbounded — Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)
+Inter — Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+JetBrains Mono — Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+
+All three are licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
+Files taken from the @fontsource packages (latin and cyrillic subsets).
