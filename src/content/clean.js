@@ -320,6 +320,29 @@
     requestAnimationFrame(() => { fitQueued = false; fit(); });
   }
 
+  // «Поиск матча» — свой вид: радар с пульсацией вместо синей плашки
+  const SEARCH_RE = /^(поиск матча|ищем матч|searching|finding match|in queue)/i;
+  function searchPill() {
+    const old = document.querySelector('.fz-mmq');
+    if (old && old.isConnected && SEARCH_RE.test((old.textContent || '').trim())) return;
+    if (old) old.classList.remove('fz-mmq');
+    if (!S || S.searchFx === false) return;
+    const scope = document.querySelector('#main-layout-content, main') || document.body;
+    const w = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (SEARCH_RE.test(n.nodeValue.trim()) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+    });
+    while (w.nextNode()) {
+      let el = w.currentNode.parentElement;
+      if (!el || el.closest('.fz-root')) continue;
+      for (let i = 0; i < 6 && el && el !== scope; i++, el = el.parentElement) {
+        const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+        if (r.height > 90 || r.width > 520) break;
+        const filled = cs.backgroundImage !== 'none' || !/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(cs.backgroundColor);
+        if (filled) { el.classList.add('fz-mmq'); return; }
+      }
+    }
+  }
+
   let queued = false;
   let wasZero = false;
   function tick() {
@@ -330,6 +353,7 @@
     else if (wasZero) { unretext(); unnoskin(); wasZero = false; }
     modeButton();
     navToggle();
+    searchPill();
     if (holder() !== fitHolder || !fitHolder) fit(); // размеры дальше отслеживает ResizeObserver
   }
   const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(tick); } };

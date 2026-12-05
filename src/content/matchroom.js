@@ -351,7 +351,9 @@
         const col = cols[i];
         if (!col) continue;
         for (const p of this.state.teams[i].players) {
-          const o = occ.find((q) => q.nick === p.nickname && col.contains(q.el));
+          // на вето у капитана бывает скрытый дубль ника — берём видимый
+          const mine = occ.filter((q) => q.nick === p.nickname && col.contains(q.el));
+          const o = mine.find((q) => q.el.getClientRects().length) || mine[0];
           if (!o) continue;
           let c = o.el;
           while (c.parentElement && c.parentElement !== col) {
@@ -363,6 +365,8 @@
           players.push({ p, i, el: c });
         }
       }
+      // порядок как на странице, а не как в API: полоска команды встаёт перед верхней карточкой
+      players.sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
       let center = null;
       if (cols[0] && cols[1]) {
         let lca = cols[0].parentElement;

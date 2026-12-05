@@ -668,3 +668,23 @@ html.fz-glass .fz-ps:not(.fz-ps-drawer) { background-image: linear-gradient(rgba
 .fz-side-act .fz-side-kv { padding-bottom: 6px; }
 .fz-side-bar { display: block; height: 4px; border-radius: 4px; background: rgba(255,255,255,.07); overflow: hidden; }
 .fz-side-bar i { display: block; height: 100%; border-radius: 4px; background: var(--fz-accent); }
+
+/* «Поиск матча»: радар вместо синей плашки */
+.fz-mmq { position: relative !important; overflow: visible !important; padding-left: 46px !important;
+  background: rgba(16, 16, 18, .62) !important; border: 1px solid rgba(var(--fz-accent-rgb), .45) !important; border-radius: 999px !important;
+  backdrop-filter: blur(10px); box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 6px 28px rgba(var(--fz-accent-rgb), .22) !important;
+  animation: fz-mmq-glow 2.4s ease-in-out infinite; }
+.fz-mmq > *:not(button) { background: transparent !important; box-shadow: none !important; }
+.fz-mmq > *::before, .fz-mmq > *::after { background: none !important; }
+.fz-mmq::before, .fz-mmq::after { content: ''; position: absolute; top: 50%; border-radius: 50%; pointer-events: none; }
+/* радар: вращающийся луч + ядро, от которого расходятся волны */
+.fz-mmq::after { left: 10px; width: 28px; height: 28px; margin-top: -14px; border: 1px solid rgba(var(--fz-accent-rgb), .45);
+  background: conic-gradient(from 0deg, transparent 0 62%, rgba(var(--fz-accent-rgb), .15) 75%, rgba(var(--fz-accent-rgb), .85) 100%);
+  animation: fz-mmq-spin 1.6s linear infinite; }
+.fz-mmq::before { z-index: 1; left: 20px; width: 8px; height: 8px; margin-top: -4px; background: var(--fz-accent);
+  animation: fz-mmq-wave 1.6s ease-out infinite; }
+@keyframes fz-mmq-spin { to { transform: rotate(360deg); } }
+@keyframes fz-mmq-wave { 0% { box-shadow: 0 0 0 0 rgba(var(--fz-accent-rgb), .8), 0 0 8px rgba(var(--fz-accent-rgb), 1); }
+  100% { box-shadow: 0 0 0 16px rgba(var(--fz-accent-rgb), 0), 0 0 8px rgba(var(--fz-accent-rgb), 1); } }
+@keyframes fz-mmq-glow { 50% { border-color: rgba(var(--fz-accent-rgb), .8); box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 6px 36px rgba(var(--fz-accent-rgb), .4); } }
+@media (prefers-reduced-motion: reduce) { .fz-mmq, .fz-mmq::before, .fz-mmq::after { animation: none; } }
