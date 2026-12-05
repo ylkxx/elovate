@@ -411,11 +411,24 @@
     } catch (e) { /* noop */ }
   }
   const ACCEPT_RE = /^(accept|accept match|принять|принять матч|прийняти|aceptar|akzeptieren|accepter)$/i;
+  // та же кнопка «Принять» есть у приглашений в пати и заявок в друзья — их не трогаем
+  const MATCH_RE = /матч найден|матч готов|найден матч|match found|match ready|ready to play/i;
+  const INVITE_RE = /пати|party|приглаш|запрош|invit|групп|group|лобби|lobby|друз|друг|friend|заявк|request/i;
+  function isInvite(b) {
+    let c = b.parentElement;
+    for (let i = 0; i < 8 && c && c !== document.body; i++, c = c.parentElement) {
+      const t = (c.textContent || '').slice(0, 400);
+      if (MATCH_RE.test(t)) return false; // ближе к кнопке нашли «матч найден» — это матч
+      if (INVITE_RE.test(t)) return true;
+      if (c.matches('[role="dialog"], [aria-modal="true"]')) break;
+    }
+    return false;
+  }
   function findAccept() {
     for (const b of document.querySelectorAll('button, [role="button"]')) {
       if (b.closest('.fz-root') || b.disabled) continue;
       const t = (b.textContent || '').trim();
-      if (t.length < 30 && ACCEPT_RE.test(t) && b.offsetParent !== null) return b;
+      if (t.length < 30 && ACCEPT_RE.test(t) && b.offsetParent !== null && !isInvite(b)) return b;
     }
     return null;
   }

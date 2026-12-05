@@ -2084,8 +2084,9 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
           }
           gl.bindFramebuffer(gl.FRAMEBUFFER, target.fb);
           gl.viewport(0, 0, target.w, target.h);
-          // буферы общие для слоёв одного размера: проход с blending иначе ляжет поверх чужой картинки
-          gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+          // A/B общие для слоёв одного размера: проход с blending иначе ляжет поверх чужой картинки.
+          // Именованные буферы (рябь, следы) живут между кадрами — их не чистим.
+          if (!ps.target && ps.blend && ps.blend !== 'normal') { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
           const P = ps.P, Uu = P.uniforms;
           gl.useProgram(P.p);
           const src = (slot) => {
