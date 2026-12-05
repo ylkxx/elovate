@@ -1231,18 +1231,23 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
       },
     };
 
-    let last = 0, t0 = performance.now();
+    let last = 0, t0 = performance.now(), lastDraw = 0;
+    // экономия: потолок FPS и масштаб рендера (настройки «Качество обоев»)
+    const fpsCap = Math.max(10, Math.min(144, +ctl.fps || 30));
+    const rScale = Math.max(0.35, Math.min(1, +ctl.scale || 1));
     function loop(ts) {
       raf = 0;
       if (dead || paused) return;
       raf = requestAnimationFrame(loop);
       if (document.hidden) return;
+      if (lastDraw && ts - lastDraw < 1000 / fpsCap - 2) return;
+      lastDraw = ts;
       const dt = last ? Math.min(0.1, (ts - last) / 1000) : 1 / 60;
       last = ts;
       try { draw((ts - t0) / 1000, dt); } catch (e) { console.warn('[Elovate WE]', e); cancelAnimationFrame(raf); raf = 0; }
     }
     function resize() {
-      const k = Math.min(1.25, window.devicePixelRatio || 1);
+      const k = Math.min(1.25, window.devicePixelRatio || 1) * rScale;
       canvas.width = Math.max(1, Math.round(innerWidth * k));
       canvas.height = Math.max(1, Math.round(innerHeight * k));
     }
@@ -1321,6 +1326,25 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
         if (src === null || src instanceof Uint8Array) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, src);
         else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+        const f = nearest ? gl.NEAREST : gl.LINEAR;
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        return t;
+      };
+      // DXT прямо в видеопамять (в 4–8 раз меньше памяти и без распаковки в JS)
+      const S3TC = (() => { try { return gl.getExtension('WEBGL_compressed_texture_s3tc') || gl.getExtension('WEBKIT_WEBGL_compressed_texture_s3tc'); } catch (e) { return null; } })();
+      const mkTexDXT = (data, w, h, fmt, nearest) => {
+        if (!S3TC || w % 4 || h % 4) return null;
+        const bb = fmt === 7 ? 8 : 16, need = (w / 4) * (h / 4) * bb;
+        if (data.length < need) return null;
+        const ifmt = fmt === 7 ? S3TC.COMPRESSED_RGBA_S3TC_DXT1_EXT : fmt === 6 ? S3TC.COMPRESSED_RGBA_S3TC_DXT3_EXT : S3TC.COMPRESSED_RGBA_S3TC_DXT5_EXT;
+        const t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        while (gl.getError()) { /* сброс старых ошибок */ }
+        gl.compressedTexImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, data.subarray(0, need));
+        if (gl.getError()) { gl.deleteTexture(t); return null; }
         const f = nearest ? gl.NEAREST : gl.LINEAR;
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
@@ -1442,6 +1466,8 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
             const bmp = await createImageBitmap(new Blob([im.b], { type: kind }));
             w = bmp.width; h = bmp.height;
             tex = mkTex(bmp, w, h, nearest);
+          } else if ((t.format === 4 || t.format === 6 || t.format === 7) && (tex = mkTexDXT(im.b, w, h, t.format, nearest))) {
+            /* сжатая текстура уже в видеопамяти */
           } else {
             let rgba = null;
             if (t.format === 0 && im.b.length >= w * h * 4) rgba = im.b.subarray(0, w * h * 4);
@@ -1484,6 +1510,71 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
       const byId = new Map();
       for (const o of scene.objects) if (o && o.id != null) byId.set(o.id, o);
       const worldCache = new Map();
+      /* ключевые кадры свойств (origin/scale/angles): { animation: { c0, c1, c2, options: { fps, length, mode }, relative } } */
+      const animCache = new Map();
+      function animOf(o, key) {
+        const k = o.id + ':' + key;
+        if (animCache.has(k)) return animCache.get(k);
+        const v = o[key], a = v && typeof v === 'object' && v.animation;
+        let r = null;
+        if (a && (a.c0 || a.c1 || a.c2)) {
+          const op = a.options || {};
+          const chs = ['c0', 'c1', 'c2'].map((c) => (Array.isArray(a[c]) && a[c].length ? a[c].map((f) => ({ f: +f.frame || 0, v: +f.value || 0, fy: f.front ? +f.front.y || 0 : 0, by: f.back ? +f.back.y || 0 : 0 })).sort((x, y) => x.f - y.f) : null));
+          r = { chs, fps: num(op.fps, 30) || 30, len: num(op.length, 0), mode: String(op.mode || 'loop'), rel: a.relative !== false };
+          if (!r.len) r.len = Math.max(1, ...chs.filter(Boolean).map((c) => c[c.length - 1].f));
+        }
+        animCache.set(k, r);
+        return r;
+      }
+      function animSample(A, t) {
+        let f = t * A.fps;
+        if (A.mode === 'single') f = Math.min(f, A.len);
+        else if (A.mode === 'mirror') { const m = f % (2 * A.len); f = m > A.len ? 2 * A.len - m : m; } else f %= A.len;
+        return A.chs.map((c) => {
+          if (!c) return null;
+          if (f <= c[0].f) return c[0].v;
+          for (let i = 0; i < c.length - 1; i++) {
+            const a = c[i], b = c[i + 1];
+            if (f <= b.f) {
+              const u = (f - a.f) / Math.max(1e-6, b.f - a.f), w = 1 - u;
+              // кубическая Безье по значениям: плавный вход/выход, ручки по y
+              return w * w * w * a.v + 3 * w * w * u * (a.v + a.fy) + 3 * w * u * u * (b.v + b.by) + u * u * u * b.v;
+            }
+          }
+          return c[c.length - 1].v;
+        });
+      }
+      const hasAnimCache = new Map();
+      function animated(o, depth = 0) {
+        if (hasAnimCache.has(o)) return hasAnimCache.get(o);
+        let r = !!(animOf(o, 'origin') || animOf(o, 'scale') || animOf(o, 'angles'));
+        const parent = o.parent != null ? byId.get(o.parent) : null;
+        if (!r && parent && parent !== o && depth < 16) r = animated(parent, depth + 1);
+        hasAnimCache.set(o, r);
+        return r;
+      }
+      // мировое преобразование на момент t (для анимированных цепочек); кэш на кадр
+      let dynFrame = -1;
+      const dynCache = new Map();
+      function worldAt(o, t, depth = 0) {
+        if (dynFrame !== frameNo) { dynCache.clear(); dynFrame = frameNo; }
+        if (dynCache.has(o)) return dynCache.get(o);
+        const local = { o: vec(o.origin, 3, [0, 0, 0]), s: vec(o.scale, 3, [1, 1, 1]), a: vec(o.angles, 3, [0, 0, 0])[2] };
+        const ao = animOf(o, 'origin'), as = animOf(o, 'scale'), aa = animOf(o, 'angles');
+        if (ao) { const v = animSample(ao, t); for (let i = 0; i < 2; i++) if (v[i] != null) local.o[i] = ao.rel ? local.o[i] + v[i] : v[i]; }
+        if (as) { const v = animSample(as, t); for (let i = 0; i < 2; i++) if (v[i] != null) local.s[i] = as.rel ? local.s[i] * (1 + v[i]) : v[i]; }
+        if (aa) { const v = animSample(aa, t); if (v[2] != null) local.a = aa.rel ? local.a + v[2] : v[2]; }
+        let r = local;
+        const parent = o.parent != null ? byId.get(o.parent) : null;
+        if (parent && parent !== o && depth < 16) {
+          const pw = worldAt(parent, t, depth + 1);
+          const cx = local.o[0] * pw.s[0], cy = local.o[1] * pw.s[1];
+          const c = Math.cos(pw.a), sn = Math.sin(pw.a);
+          r = { o: [pw.o[0] + c * cx - sn * cy, pw.o[1] + sn * cx + c * cy, 0], s: [local.s[0] * pw.s[0], local.s[1] * pw.s[1], 1], a: local.a + pw.a };
+        }
+        dynCache.set(o, r);
+        return r;
+      }
       function world(o, depth = 0) {
         if (worldCache.has(o)) return worldCache.get(o);
         const local = { o: vec(o.origin, 3, [0, 0, 0]), s: vec(o.scale, 3, [1, 1, 1]), a: vec(o.angles, 3, [0, 0, 0])[2] };
@@ -1666,7 +1757,7 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
         const depth = vec(o.parallaxDepth, 2, [0, 0]);
         maxDepth = Math.max(maxDepth, Math.abs(depth[0]), Math.abs(depth[1]));
         const it = {
-          id: o.id, hidden, refs: [], needsFB: fx.chain.some((ps) => ps.slots.some((x) => x && x.frameBuf)),
+          id: o.id, hidden, refs: [], needsFB: fx.chain.some((ps) => ps.slots.some((x) => x && x.frameBuf)), obj: o, dyn: animated(o),
           kind: 'image', t: T, text: true, solid: false, compose: null, mesh: null, blend: 'translucent', origin: wd.o, scale: wd.s, angle: wd.a,
           size, depth, alpha: num(o.alpha, 1) * fx.alpha, color: color.map((x, i) => x * fx.tint[i]), bright: num(o.brightness, 1), fx,
           alignment: String(o.alignment || 'center'), bmode: GL2 ? num(o.colorBlendMode, 0) : 0, cursor: false,
@@ -1676,7 +1767,8 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
       }
 
       const items = [];
-      let maxDepth = 0, frameNo = 0;
+      let maxDepth = 0, frameNo = 0, viewW = 1920;
+      const rtPool = new Map();
       // слои, чей результат другие эффекты берут как _rt_imageLayerComposite_<id>_a (часто сами скрыты)
       const refIds = new Set();
       for (const o of scene.objects) {
@@ -1741,7 +1833,7 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
             const refs = [...new Set(fx.chain.flatMap((ps) => ps.slots.filter((x) => x && x.ref != null).map((x) => x.ref)))];
             const needsFB = fx.chain.some((ps) => ps.slots.some((x) => x && x.frameBuf));
             items.push({
-              id: o.id, hidden: hiddenRef, refs, needsFB,
+              id: o.id, hidden: hiddenRef, refs, needsFB, obj: o, dyn: !full && animated(o),
               kind: 'image', t: solid || compose ? WHITE : t, solid, compose, mesh, blend, origin: full ? [W / 2, H / 2] : wd.o, scale: full ? [1, 1] : wd.s, angle: full ? 0 : wd.a,
               size, depth, alpha: num(o.alpha, 1) * fx.alpha, color: color.map((x, i) => x * fx.tint[i]), bright: num(o.brightness, 1), fx,
               alignment: String(o.alignment || 'center'), bmode: GL2 ? num(o.colorBlendMode, 0) : 0,
@@ -1896,7 +1988,7 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
         const warm = Math.min(6, Math.max(num(def.starttime, 0), life[1] * ov('lifetime')));
         for (let s = 0; s < warm; s += 1 / 20) update(1 / 20);
         return {
-          kind: 'particles', t, blend, depth, wd, update,
+          kind: 'particles', t, blend, depth, wd, update, obj: o, dyn: animated(o),
           fill(arr, M, time) {
             let n = 0;
             const fr = t.frames;
@@ -1936,7 +2028,9 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
         if (!it.rt) {
           let iw = t.frames ? t.frameW : t.imgW, ih = t.frames ? t.frameH : t.imgH;
           if (it.solid || it.compose) { iw = it.size[0] * Math.abs(it.scale[0]); ih = it.size[1] * Math.abs(it.scale[1]); }
-          const k = Math.min(1, 2048 / Math.max(iw, ih, 1));
+          // буферы эффектов — не больше, чем слой реально занимает на экране
+          const onScreen = Math.max(iw * Math.abs(it.scale[0] || 1), ih * Math.abs(it.scale[1] || 1)) * (cw / Math.max(1, viewW));
+          const k = Math.min(1, 2048 / Math.max(iw, ih, 1), Math.max(0.25, (onScreen * 1.1) / Math.max(iw, ih, 1)));
           const w = Math.max(1, Math.round(iw * k)), h = Math.max(1, Math.round(ih * k));
           const vb = gl.createBuffer();
           gl.bindBuffer(gl.ARRAY_BUFFER, vb);
@@ -1946,7 +2040,11 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
           const vbc = gl.createBuffer();
           gl.bindBuffer(gl.ARRAY_BUFFER, vbc);
           gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 0, 0, 1, -1, 0, 1, 0, -1, 1, 0, 0, 1, 1, 1, 0, 1, 1]), gl.STATIC_DRAW);
-          it.rt = { a: mkTarget(w, h), b: mkTarget(w, h), named: {}, w, h, vb, vbc, mvp: [2 / w, 0, 0, 0, 0, 2 / h, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], mvpi: [w / 2, 0, 0, 0, 0, h / 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] };
+          // пара A/B общая для слоёв одного размера; свою держат только слои, на которые ссылаются другие
+          let pair;
+          if (refIds.has(it.id)) pair = { a: mkTarget(w, h), b: mkTarget(w, h) };
+          else { const key = w + 'x' + h; pair = rtPool.get(key); if (!pair) rtPool.set(key, (pair = { a: mkTarget(w, h), b: mkTarget(w, h) })); }
+          it.rt = { a: pair.a, b: pair.b, named: {}, w, h, vb, vbc, mvp: [2 / w, 0, 0, 0, 0, 2 / h, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], mvpi: [w / 2, 0, 0, 0, 0, h / 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] };
         }
         const R = it.rt;
         gl.disable(gl.BLEND);
@@ -2085,6 +2183,7 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
         const A = cw / ch, a = W / H;
         let vw, vh;
         if (A > a) { vw = W; vh = W / A; } else { vh = H; vw = H * A; }
+        viewW = vw;
         vw /= 1 + overscan; vh /= 1 + overscan;
         let cx = W / 2, cy = H / 2;
         if (shakeCam.on && shakeCam.amp > 0) {
@@ -2113,6 +2212,10 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
         };
         for (const it of items) {
           if (it.hidden) continue;
+          if (it.dyn && it.obj) {
+            const w = worldAt(it.obj, time);
+            if (it.kind === 'particles') it.wd = w; else { it.origin = w.o; it.scale = w.s; it.angle = w.a; }
+          }
           const ox = par.on ? -it.depth[0] * disp[0] * W * 0.1 : 0;
           const oy = par.on ? -it.depth[1] * disp[1] * W * 0.1 : 0;
           const setBlend = () => {
@@ -2246,6 +2349,10 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
       if (dead) return;
       ready = true;
       draw(0, 1 / 60);
+      // всё уже в видеопамяти — отпускаем распакованный pkg и исходные файлы, чтобы не держать их в ОЗУ вкладки
+      for (const k of Object.keys(files)) delete files[k];
+      texCache.clear();
+      if (we && we.files) we.files = null;
       ctl.ready && ctl.ready();
       if (!paused) raf = requestAnimationFrame(loop);
     })().catch((e) => { if (!dead) { console.warn('[Elovate WE] сцена не запустилась:', e); ctl.fail && ctl.fail(e); } });

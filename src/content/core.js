@@ -142,7 +142,7 @@
     if (msg === 'NO_KEY')
       return `<div class="fz-empty"><b>Нужен FACEIT API ключ.</b><br>Создай бесплатный ключ на developers.faceit.com (App Studio → API keys) и вставь его в настройках расширения.<br><button class="fz-btn" data-open-options>Открыть настройки</button></div>`;
     if (msg === 'RATE_LIMIT')
-      return `<div class="fz-empty"><b>FACEIT временно ограничил запросы.</b><br>Подожди минуту — или впиши свой бесплатный ключ в настройках, тогда лимит будет только твой.<br><button class="fz-btn" data-open-options>Открыть настройки</button></div>`;
+      return `<div class="fz-empty"><b>FACEIT временно ограничил запросы.</b><br>Подожди минуту и обнови.</div>`;
     if (msg === 'BAD_KEY') return `<div class="fz-empty"><b>Ключ API не подходит.</b><br>Проверь его в настройках.<br><button class="fz-btn" data-open-options>Открыть настройки</button></div>`;
     return `<div class="fz-empty">Не удалось загрузить данные: ${FZ.esc(msg)}</div>`;
   };
@@ -280,6 +280,23 @@
     return p;
   };
   FZ.clearPlayerCache = () => playerCache.clear();
+  /* размер пати каждого игрока по матчам: { matchId: { playerId: 1..5 } } (кэш в background) */
+  FZ.loadParties = (ids) => FZ.ext.runtime.sendMessage({ type: 'parties', ids }).then((r) => (r && r.data) || {});
+
+  /* шрифты Elovate для панелей на странице (файлы — web_accessible_resources) */
+  (function injectFonts() {
+    if (document.getElementById('fz-fonts')) return;
+    try {
+      const u = (f) => FZ.ext.runtime.getURL('fonts/' + f);
+      const CYR = 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116';
+      const LAT = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
+      const ff = (fam, base, w, weight) => ['latin', 'cyrillic'].map((sub) => `@font-face{font-family:'${fam}';font-display:swap;font-weight:${weight};src:url('${u(`${base}-${sub}-${w}-normal.woff2`)}') format('woff2');unicode-range:${sub === 'latin' ? LAT : CYR}}`).join('');
+      const st = document.createElement('style');
+      st.id = 'fz-fonts';
+      st.textContent = ff('Elovate Display', 'unbounded', 'wght', '200 900') + ff('Elovate Sans', 'inter', 'wght', '100 900') + ff('Elovate Mono', 'jetbrains-mono', '500', '500');
+      (document.head || document.documentElement).appendChild(st);
+    } catch (e) { /* noop */ }
+  })();
 
   /* ---------- Ваша история (для «вместе / против») ---------- */
   let myHist = null;

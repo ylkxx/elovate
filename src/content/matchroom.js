@@ -544,7 +544,7 @@
       });
       return `<table class="fz-maps"><thead><tr><th>Карта</th><th>${FZ.esc(teams[0].name)}</th><th></th><th>${FZ.esc(teams[1].name)}</th></tr></thead>
         <tbody>${rows.join('') || '<tr><td colspan="4" class="fz-muted">нет данных</td></tr>'}</tbody></table>
-        ${this.state.myIdx < 0 ? '<div class="fz-note">Укажи свой ник в настройках — тогда будет подсказка, что банить.</div>' : ''}`;
+        ${this.state.myIdx < 0 ? '<div class="fz-note">Войди в аккаунт на faceit.com — тогда будет подсказка, что банить.</div>' : ''}`;
     },
 
     renderPanel() {

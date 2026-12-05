@@ -177,7 +177,9 @@
     holder.classList.add('fz-we');
     let inst = null;
     try {
+      const Q = { max: [60, 1], balance: [30, 1], eco: [24, 0.75], min: [15, 0.5] }[S.weQuality] || [30, 1];
       inst = FZ.weMount(we, {
+        fps: Q[0], scale: Q[1],
         ready: () => holder.classList.add('fz-we-on'),
         fail: (e) => {
           console.warn('[Elovate] обои Wallpaper Engine не запустились — оставляю превью:', e && e.message);
@@ -599,11 +601,31 @@
     return best ? { el: best, lvl } : null;
   }
 
+  function eloNear(svg) {
+    let box = svg.parentElement;
+    for (let i = 0; i < 3 && box; i++, box = box.parentElement) {
+      if (box.closest('.fz-root')) return 0;
+      if (box.getBoundingClientRect().width > 260) break;
+      const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = w.nextNode())) {
+        if (svg.contains(n) || (n.parentElement && n.parentElement.closest('.fz-root'))) continue;
+        const d = n.nodeValue.replace(/[\s\u00a0\u202f\u2009,.]/g, '');
+        if (/^\d{3,5}$/.test(d) && +d >= 100) return +d;
+      }
+    }
+    return 0;
+  }
   // совместимость со старым вызовом
   function levelFromSvg(svg) {
     if (svg.classList.contains('fz-lvl-svg')) return null;
     const dl = svg.getAttribute('data-level');
     if (dl && /^(10|[1-9])$/.test(dl)) return { el: svg, lvl: +dl };
+    // история матчей и др.: SkillIcon без data-level, цифра нарисована путями — уровень по Elo рядом
+    if (/SkillIcon/.test(svg.getAttribute('class') || '')) {
+      const e = eloNear(svg);
+      if (e) return { el: svg, lvl: Math.min(10, FZ.levelFromElo(e)) };
+    }
     const r = svg.getBoundingClientRect();
     if (r.width > 110 || r.height > 110) return null;
     const t = svg.querySelector(':scope > title');
@@ -716,6 +738,15 @@
   }
 
   /* React перерисовывает узлы — поддерживаем подмену и обновляем уровень */
+  // страховка: иконки, которые проход пропустил (Elo дорисовался позже, ленивые строки истории)
+  setInterval(() => {
+    if (!S || !S.levelIconsEnabled || document.hidden) return;
+    for (const svg of document.querySelectorAll('svg[data-level], svg[class*="SkillIcon"]')) {
+      if (svg.__fzSwap || svg.classList.contains('fz-lvl-svg') || svg.classList.contains('fz-xl-hide') || svg.closest('.fz-root')) continue;
+      const hit = levelFromSvg(svg);
+      if (hit && hit.lvl >= 1 && hit.lvl <= 10) swapLevel(svg, hit.lvl);
+    }
+  }, 1500);
   setInterval(() => {
     if (!swaps.length) return;
     for (let i = swaps.length - 1; i >= 0; i--) {
@@ -948,7 +979,7 @@
     const prev = S;
     await load();
     applyVars();
-    const bgKeys = ['bgEnabled', 'bgType', 'bgPreset', 'bgUrl', 'weFull', 'weMouse'];
+    const bgKeys = ['bgEnabled', 'bgType', 'bgPreset', 'bgUrl', 'weFull', 'weMouse', 'weQuality'];
     checkPause();
     const themeChanged = JSON.stringify(prev.theme) !== JSON.stringify(S.theme) || prev.themeEnabled !== S.themeEnabled;
     if (changes['media:bg'] || bgKeys.some((k) => prev[k] !== S[k]) || (themeChanged && S.bgType === 'preset')) {

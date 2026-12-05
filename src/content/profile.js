@@ -2,18 +2,32 @@
 (() => {
   const FZ = globalThis.FZ;
 
-  function sparkline(rows) {
-    const pts = rows.filter((r) => r.kd != null).slice().reverse();
-    if (pts.length < 3) return '';
-    const W = 400, H = 70, max = Math.max(2, ...pts.map((r) => r.kd)), step = W / (pts.length - 1);
-    const y = (v) => H - (v / max) * (H - 6) - 3;
-    const line = pts.map((r, i) => `${(i * step).toFixed(1)},${y(r.kd).toFixed(1)}`).join(' ');
-    const dots = pts
-      .map((r, i) => `<circle cx="${(i * step).toFixed(1)}" cy="${y(r.kd).toFixed(1)}" r="2.2" class="${r.win ? 'fz-dw' : 'fz-dl'}"><title>${FZ.esc(FZ.mapName(r.map))} ${FZ.esc(r.score)} · K/D ${FZ.num(r.kd)}</title></circle>`)
-      .join('');
-    return `<svg class="fz-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-      <line x1="0" x2="${W}" y1="${y(1)}" y2="${y(1)}" class="fz-one"/>
-      <polyline points="${line}" class="fz-line"/>${dots}</svg>`;
+  const ICO = {
+    refresh: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
+    gear: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  };
+
+  // K/D по матчам: столбики (зелёный — победа, красный — поражение), пунктир — K/D 1.0
+  function formChart(rows) {
+    const pts = rows.filter((r) => r.kd != null).slice(0, 30).reverse();
+    if (pts.length < 2) return '<div class="fz-ps-empty">мало матчей</div>';
+    const W = 300, H = 84, max = Math.max(2, ...pts.map((r) => Math.min(3, r.kd))), bw = W / pts.length;
+    const y = (v) => H - (Math.min(v, max) / max) * (H - 4);
+    const bars = pts.map((r, i) => {
+      const top = y(r.kd);
+      return `<rect x="${(i * bw + bw * 0.18).toFixed(1)}" y="${top.toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${(H - top).toFixed(1)}" rx="1.5" class="${r.win ? 'fz-ps-w' : 'fz-ps-l'}"><title>${FZ.esc(FZ.mapName(r.map))} ${FZ.esc(r.score)} · K/D ${FZ.num(r.kd)}</title></rect>`;
+    }).join('');
+    return `<svg class="fz-ps-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${bars}<line x1="0" x2="${W}" y1="${y(1).toFixed(1)}" y2="${y(1).toFixed(1)}" class="fz-ps-one"/></svg>`;
+  }
+
+  function mapsOf(rows) {
+    const agg = {};
+    for (const r of rows) {
+      if (!r.map) continue;
+      const a = (agg[r.map] = agg[r.map] || { m: 0, w: 0, k: 0, d: 0 });
+      a.m++; if (r.win) a.w++; a.k += r.k || 0; a.d += r.d || 0;
+    }
+    return Object.entries(agg).map(([id, a]) => ({ id, m: a.m, wr: (a.w / a.m) * 100, kd: a.d ? a.k / a.d : null })).sort((a, b) => b.m - a.m);
   }
 
   const P = {
@@ -28,6 +42,8 @@
       this.alive = true;
       this.nick = decodeURIComponent(m[1]);
       this.player = null;
+      this.party = null;
+      this.filter = 'all';
       if (FZ.S.statsView === 'panel') this.openDrawer();
       else this.startInline();
       await this.load();
@@ -40,6 +56,7 @@
       if (this.drawer) this.drawer.destroy();
       if (this.block) this.block.remove();
       document.querySelectorAll('.fz-elo-chip').forEach((c) => c.remove());
+      document.querySelectorAll('.fz-native-hidden').forEach((c) => c.classList.remove('fz-native-hidden'));
       this.drawer = this.block = null;
       this.player = this.me = null;
     },
@@ -59,11 +76,11 @@
 
     root() {
       if (this.drawer && !(this.block && this.block.isConnected)) return this.drawer.body;
-      return this.block ? this.block.querySelector('.fz-pb-body') : this.drawer ? this.drawer.body : null;
+      return this.block ? this.block.querySelector('.fz-ps-body') : this.drawer ? this.drawer.body : null;
     },
     setContent(html) {
       if (this.drawer) this.drawer.setBody(html);
-      if (this.block) this.block.querySelector('.fz-pb-body').innerHTML = html;
+      if (this.block) this.block.querySelector('.fz-ps-body').innerHTML = html;
     },
 
     async load() {
@@ -80,17 +97,20 @@
       }
       if (!this.alive) return;
       this.player = p;
+      this.party = null;
       this.render();
+      this.loadParties(p);
       this.loadShared(p);
     },
 
     render() {
       const p = this.player;
-      const shared = `<section class="fz-card fz-shared"><div class="fz-loading"><span class="fz-spin"></span><span>Ищу ваши общие матчи…</span></div></section>`;
-      if (this.drawer) this.drawer.setBody(this.summaryHtml(p, false) + shared);
+      const shared = `<section class="fz-ps-box fz-shared"><div class="fz-loading"><span class="fz-spin"></span><span>Ищу ваши общие матчи…</span></div></section>`;
+      if (this.drawer) this.drawer.setBody(`<div class="fz-ps fz-ps-drawer">${this.heroHtml(p)}<div class="fz-ps-seg" data-seg>${this.segHtml()}</div>${this.statsHtml(p)}${shared}</div>`);
       if (this.block) {
-        this.block.querySelector('[data-sub]').textContent = `последние ${p.recent ? p.recent.n : 0} матчей · ${p.nickname}`;
-        this.block.querySelector('.fz-pb-body').innerHTML = `<div class="fz-pb-grid">${this.summaryHtml(p, true)}${shared}</div>`;
+        this.block.querySelector('[data-sub]').textContent = this.subText(p);
+        this.block.querySelector('[data-seg]').innerHTML = this.segHtml();
+        this.block.querySelector('.fz-ps-body').innerHTML = this.statsHtml(p) + shared;
       }
     },
 
@@ -164,14 +184,34 @@
       host.insertAdjacentElement('afterend', chip);
     },
 
+    // родной блок FACEIT «Недавние результаты» дублирует нашу панель — прячем (настройка)
+    hideNative() {
+      if (FZ.S.hideNativeStats === false) return;
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => (/^(Недавние результаты|Recent results)$/i.test(n.nodeValue.trim()) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+      });
+      let n;
+      while ((n = w.nextNode())) {
+        let c = n.parentElement;
+        if (!c || c.closest('.fz-root')) continue;
+        // поднимаемся до карточки: блок, у которого есть и график, и плитки
+        for (let i = 0; i < 6 && c.parentElement; i++) {
+          if (c.querySelector('svg, canvas') && c.getBoundingClientRect().height > 200) break;
+          c = c.parentElement;
+        }
+        if (c && c !== document.body && !c.contains(this.block)) c.classList.add('fz-native-hidden');
+      }
+    },
+
     startInline() {
       this.timers = [];
-      this.block = FZ.h(`<section class="fz-root fz-pblock">
-        <header class="fz-pb-head">
-          <span class="fz-pb-logo">${FZ.brandSvg(26)}</span><b>Статистика игрока</b><span class="fz-muted" data-sub></span>
-          <span class="fz-pb-act"><button class="fz-icon-btn" data-act="refresh" title="Обновить">⟳</button><button class="fz-icon-btn" data-act="settings" title="Настройки">⚙</button></span>
+      this.block = FZ.h(`<section class="fz-root fz-ps">
+        <header class="fz-ps-head">
+          <div class="fz-ps-title"><span class="fz-ps-logo">${FZ.brandSvg(22)}</span><div><b>Статистика</b><span data-sub></span></div></div>
+          <div class="fz-ps-seg" data-seg></div>
+          <div class="fz-ps-act"><button type="button" data-act="refresh" title="Обновить">${ICO.refresh}</button><button type="button" data-act="settings" title="Настройки Elovate">${ICO.gear}</button></div>
         </header>
-        <div class="fz-pb-body"><div class="fz-loading"><span class="fz-spin"></span>Загружаю статистику…</div></div>
+        <div class="fz-ps-body"><div class="fz-loading"><span class="fz-spin"></span>Загружаю статистику…</div></div>
       </section>`);
       this.block.addEventListener('click', (e) => this.onClick(e));
       const started = Date.now();
@@ -181,6 +221,7 @@
         if (a) {
           if (a.nextElementSibling !== this.block) a.insertAdjacentElement('afterend', this.block);
           this.placeEloChip(a);
+          this.hideNative();
         } else if (!this.block.isConnected && !this.drawer && Date.now() - started > 9000) {
           this.openDrawer();
           FZ.toast('Elovate: не нашёл место на странице профиля — статистика в панели справа');
@@ -190,66 +231,109 @@
       this.timers.push(setInterval(sync, 1200));
     },
 
-    summaryHtml(p, inline) {
-      const r = p.recent || {};
-      const lvl = p.elo ? FZ.dispLevel(p.level || 1, p.elo) : p.level || 1;
-      const band = FZ.band(lvl);
-      const prog = p.elo && band[2] !== Infinity ? ((p.elo - band[1]) / (band[2] - band[1])) * 100 : 100;
-      const next = p.elo ? FZ.nextLevel(p.elo) : null;
-      const prev = p.elo ? FZ.prevLevel(p.elo) : null;
+    /* ---------- новая панель: фильтр «все / соло / пати», 6 показателей, форма, карты, матчи ---------- */
+    rowsFor(f) {
+      const rows = (this.player && this.player.rows) || [];
+      if (f === 'all' || !this.party) return rows;
+      return rows.filter((r) => (f === 'solo' ? this.party[r.id] === 1 : this.party[r.id] > 1));
+    },
+    segHtml() {
+      const all = ((this.player && this.player.rows) || []).length;
+      const cnt = (f) => (this.party ? this.rowsFor(f).length : '…');
+      const b = (f, t, n) => `<button type="button" data-f="${f}" class="${this.filter === f ? 'on' : ''}" ${f !== 'all' && !this.party ? 'disabled' : ''}>${t}<i>${n}</i></button>`;
+      return b('all', 'Все', all) + b('solo', 'Соло', cnt('solo')) + b('party', 'Пати', cnt('party'));
+    },
+    subText(p) {
       const age = p.activated ? Math.floor((Date.now() - p.activated) / 864e5) : null;
+      const bits = [];
+      if (p.lifetime.matches != null) bits.push(`${p.lifetime.matches} матчей всего`);
+      if (p.lifetime.wr != null) bits.push(`WR ${FZ.pct(p.lifetime.wr)}`);
+      if (age != null) bits.push(age >= 365 ? `аккаунту ${(age / 365).toFixed(1).replace('.0', '')} г.` : `аккаунту ${age} дн`);
+      return bits.join(' · ');
+    },
+    statsHtml(p) {
+      const rows = this.rowsFor(this.filter);
+      const r = FZ.summarize(rows) || {};
+      const w = rows.filter((x) => x.win).length, l = rows.length - w;
+      const rc = r.rating == null ? '' : r.rating >= 1.1 ? 'fz-good' : r.rating < 0.9 ? 'fz-bad' : '';
+      const kpi = (label, val, cls = '', extra = '') => `<div class="fz-ps-kpi ${cls}"><span>${label}</span><b>${val}</b>${extra}</div>`;
       const flags = FZ.smurfFlags(p);
-      const maps = Object.entries(p.maps || {}).sort((a, b) => b[1].m - a[1].m);
-      return `${inline ? '' : `
-      <section class="fz-card fz-hero">
-        <img class="fz-ava-lg" src="${FZ.esc(p.avatar || '')}" alt="">
-        <div class="fz-hero-main">
-          <div class="fz-hero-nick">${FZ.esc(p.nickname)} ${p.country ? `<span class="fz-chip">${FZ.esc(p.country.toUpperCase())}</span>` : ''}</div>
-          <div class="fz-hero-elo">${FZ.lvl(lvl, 34)}<b>${p.elo || '—'}</b><span>Elo</span></div>
-          <div class="fz-lvlbar"><i style="width:${Math.max(3, Math.min(100, prog))}%"></i></div>
-          <div class="fz-sub">${next ? `+${next.need} до ${next.level} lvl` : 'Максимальный уровень'}${prev ? ` · запас ${prev.buffer} до ${prev.level} lvl` : ''}</div>
-          ${flags.length ? `<div class="fz-flag">⚠ ${FZ.esc(flags.join(', '))}</div>` : ''}
+      const maps = mapsOf(rows).slice(0, 6);
+      const sum = (k) => rows.reduce((a, x) => a + (x[k] || 0), 0);
+      const multi = { n2: sum('dk'), n3: sum('tk') + sum('qk') + sum('pk') };
+      const tag = (id) => {
+        if (!this.party || !this.party[id]) return '<span></span>';
+        const n = this.party[id];
+        return n > 1 ? `<span class="fz-ps-tag fz-ps-tag-p">пати ${n}</span>` : '<span class="fz-ps-tag">соло</span>';
+      };
+      if (!rows.length) return `<div class="fz-ps-main"><div class="fz-ps-empty">${this.filter === 'solo' ? 'Соло-матчей среди последних нет' : this.filter === 'party' ? 'Матчей в пати среди последних нет' : 'Нет матчей'}</div></div>`;
+      return `<div class="fz-ps-main">
+        ${flags.length ? `<div class="fz-ps-flag">⚠ ${FZ.esc(flags.join(', '))}</div>` : ''}
+        <div class="fz-ps-kpis">
+          ${kpi('K/D', FZ.num(r.kd), FZ.kdClass(r.kd))}
+          ${kpi('ADR', FZ.num(r.adr, 1))}
+          ${kpi('HS', FZ.pct(r.hs))}
+          ${kpi('Винрейт', FZ.pct(r.wr), FZ.wrClass(r.wr))}
+          ${kpi('Рейтинг', FZ.num(r.rating), rc)}
+          ${kpi('W – L', `${w}<em>–</em>${l}`, '', `<div class="fz-ps-form">${(r.form || []).map((x) => `<i class="${x ? 'w' : 'l'}"></i>`).join('')}</div>`)}
         </div>
-      </section>`}
-      <section class="fz-card">
-        <h4>Последние ${r.n || 0} матчей ${FZ.formHtml(r.form)}</h4>
-        <div class="fz-grid">
-          <div class="${FZ.kdClass(r.kd)}"><em>K/D</em><b>${FZ.num(r.kd)}</b></div>
-          <div><em>ADR</em><b>${FZ.num(r.adr, 1)}</b></div>
-          <div><em>HS%</em><b>${FZ.pct(r.hs)}</b></div>
-          <div class="${FZ.wrClass(r.wr)}"><em>WR</em><b>${FZ.pct(r.wr)}</b></div>
-          <div class="${r.rating == null ? '' : r.rating >= 1.1 ? 'fz-good' : r.rating < 0.9 ? 'fz-bad' : ''}"><em>Rating~</em><b>${FZ.num(r.rating)}</b></div>
-          <div><em>K/R</em><b>${FZ.num(r.kr)}</b></div>
+        <div class="fz-ps-kpis fz-ps-avg">
+          ${kpi('Убийства', FZ.num(r.k, 1), '', '<i>за матч</i>')}
+          ${kpi('Смерти', FZ.num(r.d, 1), '', '<i>за матч</i>')}
+          ${kpi('Ассисты', FZ.num(r.a, 1), '', '<i>за матч</i>')}
+          ${kpi('K/R', FZ.num(r.kr))}
+          ${kpi('Мультикиллы', multi.n3, '', `<i>3k+ · ${multi.n2} 2k</i>`)}
+          ${kpi('Серия', r.streak ? `${r.streak.n}<em>${r.streak.win ? 'W' : 'L'}</em>` : '—', r.streak ? (r.streak.win ? 'fz-good' : 'fz-bad') : '')}
         </div>
-        ${sparkline(p.rows || [])}
-        <h4 class="fz-mt">За всё время</h4>
-        <div class="fz-grid">
-          <div><em>Матчи</em><b>${p.lifetime.matches ?? '—'}</b></div>
-          <div class="${FZ.wrClass(p.lifetime.wr)}"><em>WR</em><b>${FZ.pct(p.lifetime.wr)}</b></div>
-          <div class="${FZ.kdClass(p.lifetime.kd)}"><em>K/D</em><b>${FZ.num(p.lifetime.kd)}</b></div>
-          <div><em>HS%</em><b>${FZ.pct(p.lifetime.hs)}</b></div>
-          <div><em>Лучшая серия</em><b>${p.lifetime.streak ?? '—'}</b></div>
-          <div><em>Аккаунт</em><b>${age != null ? age + ' дн' : '—'}</b></div>
+        <div class="fz-ps-row">
+          <div class="fz-ps-box">
+            <div class="fz-ps-lbl"><span>Форма</span><span>K/D · ${Math.min(30, rows.length)} матчей</span></div>
+            ${formChart(rows)}
+          </div>
+          <div class="fz-ps-box">
+            <div class="fz-ps-lbl"><span>Карты</span><span>матчи · WR · K/D</span></div>
+            <div class="fz-ps-maps">${maps.map((m) => `<div class="fz-ps-map"><b>${FZ.esc(FZ.mapName(m.id))}</b><span>${m.m}</span><span class="fz-ps-bar ${FZ.wrClass(m.wr)}"><i style="width:${Math.round(m.wr)}%"></i><em>${FZ.pct(m.wr)}</em></span><span class="${FZ.kdClass(m.kd)}">${FZ.num(m.kd)}</span></div>`).join('')}</div>
+          </div>
         </div>
-      </section>
-      <section class="fz-card">
-        <h4>Карты</h4>
-        <table class="fz-maps fz-maps-p"><thead><tr><th>Карта</th><th>Матчи</th><th>WR</th><th>K/D</th></tr></thead><tbody>
-        ${maps.map(([id, s]) => `<tr><td>${FZ.esc(FZ.mapName(id))}</td><td>${s.m}</td><td class="${FZ.wrClass(s.wr)}">${FZ.pct(s.wr)}<span class="fz-bar"><i style="width:${s.wr || 0}%"></i></span></td><td class="${FZ.kdClass(s.kd)}">${FZ.num(s.kd)}</td></tr>`).join('') || '<tr><td colspan="4" class="fz-muted">нет данных</td></tr>'}
-        </tbody></table>
-      </section>
-      <section class="fz-card">
-        <h4>Последние матчи</h4>
-        <div class="fz-mlist">${(p.rows || []).slice(0, 10).map((m) => `
-          <a class="fz-mrow ${m.win ? 'fz-w' : 'fz-l'}" href="${FZ.link('/cs2/room/' + FZ.esc(m.id))}" target="_blank">
-            <span class="fz-res">${m.win ? 'W' : 'L'}</span>
-            <span>${FZ.esc(FZ.mapName(m.map))}</span>
-            <span>${FZ.esc(m.score)}</span>
-            <span>${m.k ?? '-'}/${m.d ?? '-'}/${m.a ?? '-'}</span>
-            <span class="${FZ.kdClass(m.kd)}">${FZ.num(m.kd)}</span>
-            <span class="fz-muted">${FZ.ago(m.ts)}</span>
-          </a>`).join('')}</div>
-      </section>`;
+        <div class="fz-ps-box">
+          <div class="fz-ps-lbl"><span>Последние матчи</span><span>K / D / A · K/D · ADR</span></div>
+          <div class="fz-ps-list">${rows.slice(0, 8).map((m) => `
+            <a class="fz-ps-m ${m.win ? 'w' : 'l'}" href="${FZ.link('/cs2/room/' + FZ.esc(m.id))}" target="_blank">
+              <span class="fz-ps-res">${m.win ? 'W' : 'L'}</span>
+              <span class="fz-ps-mn">${FZ.esc(FZ.mapName(m.map))}</span>
+              <span class="fz-ps-sc">${FZ.esc(m.score)}</span>
+              <span>${m.k ?? '-'} / ${m.d ?? '-'} / ${m.a ?? '-'}</span>
+              <span class="${FZ.kdClass(m.kd)}">${FZ.num(m.kd)}</span>
+              <span>${FZ.num(m.adr, 0)}</span>
+              ${tag(m.id)}
+              <span class="fz-ps-ago">${FZ.ago(m.ts)}</span>
+            </a>`).join('')}</div>
+        </div>
+      </div>`;
+    },
+    heroHtml(p) {
+      const lvl = p.elo ? FZ.dispLevel(p.level || 1, p.elo) : p.level || 1;
+      const next = p.elo ? FZ.nextLevel(p.elo) : null;
+      return `<div class="fz-ps-hero"><img src="${FZ.esc(p.avatar || '')}" alt=""><div><b>${FZ.esc(p.nickname)}</b><span>${FZ.lvl(lvl, 20)} ${p.elo || '—'} Elo${next ? ` · +${next.need} до ${next.level}` : ''}</span></div></div>`;
+    },
+    rerenderMain() {
+      const root = this.root();
+      if (!root || !this.player) return;
+      const main = root.querySelector('.fz-ps-main');
+      if (main) main.outerHTML = this.statsHtml(this.player);
+      for (const seg of document.querySelectorAll('.fz-ps-seg[data-seg]')) seg.innerHTML = this.segHtml();
+    },
+    async loadParties(p) {
+      const ids = (p.rows || []).map((r) => r.id).filter(Boolean);
+      if (!ids.length) return;
+      try {
+        const res = await FZ.loadParties(ids);
+        if (!this.alive || this.player !== p) return;
+        const map = {};
+        for (const id of ids) if (res[id] && res[id][p.id]) map[id] = res[id][p.id];
+        this.party = map;
+        this.rerenderMain();
+      } catch (e) { /* без данных о пати остаётся только «Все» */ }
     },
 
     async loadShared(p) {
@@ -260,7 +344,7 @@
       };
       const myNick = (FZ.S.myNickname || '').trim();
       if (!myNick) {
-        set(`<h4>Вы и ${FZ.esc(p.nickname)}</h4><div class="fz-empty">Укажи свой ник FACEIT в настройках, чтобы видеть матчи, сыгранные с этим игроком и против него.<br><button class="fz-btn" data-open-options>Открыть настройки</button></div>`);
+        set(`<h4>Вы и ${FZ.esc(p.nickname)}</h4><div class="fz-empty">Войди в свой аккаунт на faceit.com — Elovate сам узнает твой ник и покажет матчи, сыгранные с этим игроком и против него.</div>`);
         return;
       }
       if (myNick.toLowerCase() === (p.nickname || '').toLowerCase()) {
@@ -377,6 +461,8 @@
     },
 
     async onClick(e) {
+      const fb = e.target.closest('[data-f]');
+      if (fb && !fb.disabled) { this.filter = fb.dataset.f; this.rerenderMain(); return; }
       const act = e.target.closest('[data-act]');
       if (act && act.dataset.act === 'refresh') return this.refresh();
       if (act && act.dataset.act === 'settings') return FZ.ext.runtime.sendMessage({ type: 'openOptions' });
@@ -406,5 +492,6 @@
     },
   };
 
-  FZ.route(/\/players\/([^/?#]+)/i, P);
+  // только обзор профиля (на вкладках «История», «Статистика» и т.п. панель не нужна)
+  FZ.route(/\/players\/([^/?#]+)(?:\/(?:cs2|csgo))?\/?$/i, P);
 })();
