@@ -111,6 +111,30 @@
     FZ.htmlClass('fz-opaque', S.opaquePage !== false);
   }
 
+  /* ---------- Пауза анимированного фона ----------
+     Вкладка скрыта — всегда; плюс по настройкам: в матчруме и когда окно браузера не в фокусе
+     (ты в игре). Видео, пресеты и обои Wallpaper Engine слушают событие 'bgpause'. */
+  let bgPaused = false;
+  function wantPause() {
+    if (document.hidden) return true;
+    if (!S) return false;
+    if (S.bgPauseBlur !== false && !document.hasFocus()) return true;
+    if (S.bgPauseRoom !== false && /\/room\//.test(location.pathname)) return true;
+    return false;
+  }
+  function checkPause() {
+    const p = wantPause();
+    if (p === bgPaused) return;
+    bgPaused = p;
+    FZ.htmlClass('fz-bg-paused', p);
+    FZ.bus.dispatchEvent(new CustomEvent('bgpause', { detail: p }));
+  }
+  FZ.bgPaused = () => bgPaused;
+  document.addEventListener('visibilitychange', checkPause);
+  window.addEventListener('focus', checkPause);
+  window.addEventListener('blur', checkPause);
+  setInterval(checkPause, 1000); // смена страницы в SPA (матчрум) событий не даёт
+
   /* ---------- Фон ---------- */
   function stopBg() {
     if (stopAnim) stopAnim();
@@ -140,12 +164,63 @@
     v.autoplay = true;
     v.playsInline = true;
     v.src = src;
-    v.play().catch(() => {});
-    const vis = () => (document.hidden ? v.pause() : v.play().catch(() => {}));
-    document.addEventListener('visibilitychange', vis);
-    stopAnim = () => document.removeEventListener('visibilitychange', vis);
+    if (!bgPaused) v.play().catch(() => {});
+    const onPause = () => (bgPaused ? v.pause() : v.play().catch(() => {}));
+    FZ.bus.addEventListener('bgpause', onPause);
+    stopAnim = () => FZ.bus.removeEventListener('bgpause', onPause);
     return v;
   }
+  /* Обои Wallpaper Engine: пока грузятся — видно превью (оно же идёт в «стекло»), потом плавно появляются живые */
+  function weEl(we, previewSrc) {
+    const holder = imgEl(previewSrc);
+    holder.classList.add('fz-we');
+    let inst = null;
+    try {
+      inst = FZ.weMount(we, {
+        ready: () => holder.classList.add('fz-we-on'),
+        fail: (e) => {
+          console.warn('[Elovate] обои Wallpaper Engine не запустились — оставляю превью:', e && e.message);
+          if (inst) inst.destroy();
+          inst = null;
+        },
+      });
+    } catch (e) {
+      console.warn('[Elovate] обои Wallpaper Engine:', e && e.message);
+      return holder;
+    }
+    holder.appendChild(inst.el);
+    inst.setPaused(bgPaused);
+    const onPause = () => inst && inst.setPaused(bgPaused);
+    FZ.bus.addEventListener('bgpause', onPause);
+    // мышь: обои лежат под страницей и событий не получают — пересылаем координаты сами
+    const offs = [];
+    if (S.weMouse !== false) {
+      let mx = 0, my = 0, queued = false, lx = 0, ly = 0;
+      // координаты относительно слоя обоев (он чуть больше окна, если включено размытие)
+      const send = (m) => {
+        if (!inst) return;
+        const r = holder.getBoundingClientRect();
+        m.x -= r.left; m.y -= r.top; m.w = r.width; m.h = r.height;
+        inst.mouse(m);
+      };
+      const flush = () => { queued = false; send({ k: 'move', x: mx, y: my, mx: mx - lx, my: my - ly }); lx = mx; ly = my; };
+      const on = (target, type, fn, opt) => { target.addEventListener(type, fn, opt); offs.push(() => target.removeEventListener(type, fn, opt)); };
+      const opt = { passive: true, capture: true };
+      on(window, 'mousemove', (e) => { mx = e.clientX; my = e.clientY; if (!queued) { queued = true; requestAnimationFrame(flush); } }, opt);
+      on(window, 'mousedown', (e) => send({ k: 'down', x: e.clientX, y: e.clientY, btn: e.button, b: e.buttons }), opt);
+      on(window, 'mouseup', (e) => send({ k: 'up', x: e.clientX, y: e.clientY, btn: e.button, b: e.buttons }), opt);
+      on(window, 'wheel', (e) => send({ k: 'wheel', x: e.clientX, y: e.clientY, dx: e.deltaX, dy: e.deltaY }), opt);
+      on(document, 'mouseleave', () => send({ k: 'leave', x: mx, y: my }), opt);
+    }
+    stopAnim = () => {
+      FZ.bus.removeEventListener('bgpause', onPause);
+      offs.forEach((f) => f());
+      if (inst) inst.destroy();
+      inst = null;
+    };
+    return holder;
+  }
+
   function imgEl(src) {
     const d = document.createElement('div');
     d.className = 'fz-bg-media';
@@ -228,7 +303,7 @@
 
     const loop = (ts) => {
       raf = requestAnimationFrame(loop);
-      if (document.hidden || ts - last < 1000 / fps) return;
+      if (bgPaused || ts - last < 1000 / fps) return;
       last = ts;
       step();
     };
@@ -327,12 +402,13 @@
         if (m && m.data) {
           mime = m.mime || '';
           src = await toBlobUrl(m.data);
+          if (m.we && S.weFull !== false && FZ.weMount) media = weEl(m.we, src);
         }
       } else if (S.bgUrl) {
         src = S.bgUrl;
         mime = /\.(mp4|webm|ogv|mov)(\?|#|$)/i.test(src) ? 'video/*' : 'image/*';
       }
-      if (src) media = mime.startsWith('video') ? videoEl(src) : imgEl(src);
+      if (src && !media) media = mime.startsWith('video') ? videoEl(src) : imgEl(src);
     }
     if (media) layer.appendChild(media);
     const dim = document.createElement('div');
@@ -851,6 +927,7 @@
 
   FZ.ready = (async () => {
     await load();
+    checkPause();
     zenInternetGuard();
     applyVars();
     await applyBackground();
@@ -870,7 +947,8 @@
     const prev = S;
     await load();
     applyVars();
-    const bgKeys = ['bgEnabled', 'bgType', 'bgPreset', 'bgUrl'];
+    const bgKeys = ['bgEnabled', 'bgType', 'bgPreset', 'bgUrl', 'weFull', 'weMouse'];
+    checkPause();
     const themeChanged = JSON.stringify(prev.theme) !== JSON.stringify(S.theme) || prev.themeEnabled !== S.themeEnabled;
     if (changes['media:bg'] || bgKeys.some((k) => prev[k] !== S[k]) || (themeChanged && S.bgType === 'preset')) {
       await applyBackground();
