@@ -109,6 +109,7 @@
     FZ.htmlClass('fz-themed', !!S.themeEnabled);
     FZ.htmlClass('fz-has-bg', !!S.bgEnabled);
     FZ.htmlClass('fz-opaque', S.opaquePage !== false);
+    FZ.htmlClass('fz-no-topfade', !!S.bgEnabled && !S.topFade);
   }
 
   /* ---------- Пауза анимированного фона ----------

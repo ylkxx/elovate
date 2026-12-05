@@ -567,3 +567,8 @@ html.fz-zero [class*="PlayButtonSlot"]:has(+ .fz-mode-btn) button { border-top-r
 .fz-mode-ck { margin-left: auto; display: grid; place-items: center; opacity: 0; color: var(--fz-accent, #ff5500); }
 .fz-mode-item[aria-checked="true"] .fz-mode-ck { opacity: 1; }
 .fz-mode-empty { padding: 10px 12px; font: 12px/1.3 system-ui, sans-serif; color: rgba(255, 255, 255, .5); }
+
+/* Родной баннер «Играть» (картинка + затемнение сверху) закрывает верх своего фона */
+html.fz-no-topfade [class*="Matchmaking__Background-"]:not([class*="Holder"]) { display: none !important; }
+html.fz-no-topfade [class*="Matchmaking__BackgroundHolder"]::before,
+html.fz-no-topfade [class*="Matchmaking__BackgroundHolder"]::after { background: none !important; }
