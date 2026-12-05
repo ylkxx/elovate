@@ -2,3 +2,4 @@ dist/
 *.xpi
 *.zip
 __pycache__/
+.preview/
