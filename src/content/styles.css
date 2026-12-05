@@ -680,3 +680,24 @@ html.fz-glass .fz-ps:not(.fz-ps-drawer) { background-image: linear-gradient(rgba
 .fz-ps-avg .fz-ps-kpi b em { opacity: .55; margin-left: 3px; font-size: 12px; }
 .fz-ps-kpi > i { display: block; margin-top: 5px; font: 500 9.5px/1 'Elovate Mono', ui-monospace, monospace; font-style: normal; color: var(--fz-muted-hi, var(--fz-muted)); opacity: .8; }
 .fz-ps-avg .fz-ps-kpi.fz-good b, .fz-ps-avg .fz-ps-kpi.fz-bad b { color: inherit; }
+
+/* Профиль: компактная левая колонка (страна, Steam, на FACEIT с, игры, активность) */
+.fz-side { display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; color: var(--fz-text);
+  font-family: 'Elovate Sans', Inter, "Segoe UI", Roboto, Arial, sans-serif; font-size: 13px; }
+.fz-side-top { display: flex; align-items: center; gap: 10px; padding: 6px 0 10px; }
+.fz-side-flag { display: inline-flex; width: 22px; height: 15px; border-radius: 3px; overflow: hidden; flex: none; }
+.fz-side-flag svg { width: 22px; height: 15px; display: block; }
+.fz-side-country { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fz-side-steam { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; flex: none;
+  color: var(--fz-text) !important; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+.fz-side-steam:hover { border-color: rgba(var(--fz-accent-rgb), .55); }
+.fz-side-steam svg { width: 18px; height: 18px; }
+.fz-side-steam svg path { fill: currentColor; }
+.fz-side-kv { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.07); }
+.fz-side-kv > span { font: 500 9.5px/1.2 'Elovate Mono', ui-monospace, monospace; text-transform: uppercase; letter-spacing: .1em; color: var(--fz-muted-hi, var(--fz-muted)); flex: none; }
+.fz-side-kv > b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.fz-side-kv b i { font-style: normal; color: var(--fz-muted-hi, var(--fz-muted)); font-weight: 500; }
+.fz-side-kv b em { font-style: normal; opacity: .4; margin: 0 6px; }
+.fz-side-act .fz-side-kv { padding-bottom: 6px; }
+.fz-side-bar { display: block; height: 4px; border-radius: 4px; background: rgba(255,255,255,.07); overflow: hidden; }
+.fz-side-bar i { display: block; height: 100%; border-radius: 4px; background: var(--fz-accent); }

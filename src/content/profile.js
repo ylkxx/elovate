@@ -57,6 +57,7 @@
       if (this.block) this.block.remove();
       document.querySelectorAll('.fz-elo-chip').forEach((c) => c.remove());
       document.querySelectorAll('.fz-native-hidden').forEach((c) => c.classList.remove('fz-native-hidden'));
+      document.querySelectorAll('.fz-side').forEach((c) => c.remove());
       this.drawer = this.block = null;
       this.player = this.me = null;
     },
@@ -188,7 +189,7 @@
     hideNative() {
       if (FZ.S.hideNativeStats === false) return;
       const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-        acceptNode: (n) => (/^(Недавние результаты|Recent results)$/i.test(n.nodeValue.trim()) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+        acceptNode: (n) => (/^(Недавние результаты|Recent results|Недавние матчи|Recent matches)$/i.test(n.nodeValue.trim()) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
       });
       let n;
       while ((n = w.nextNode())) {
@@ -201,6 +202,59 @@
         }
         if (c && c !== document.body && !c.contains(this.block)) c.classList.add('fz-native-hidden');
       }
+    },
+
+    /* левая колонка профиля: вместо «о себе», истории игр, тепловой карты и гостевой книги — одна компактная карточка */
+    tidySide() {
+      if (FZ.S.tidyProfile === false) return;
+      const oc = document.querySelector('aside[class*="SecondaryContent"] [class*="OtherContent"]');
+      if (!oc) return;
+      const kids = [...oc.children].filter((c) => !c.classList.contains('fz-side'));
+      const byText = (re) => kids.find((c) => re.test((c.innerText || '').trim()));
+      const about = byText(/^(Участник с|Member since)/i);
+      const hist = byText(/^(История игр|Game history)/i);
+      const act = byText(/^(Недавняя активность|Recent activity)/i) || kids.find((c) => c.querySelector('[data-testid="activity-cell"]'));
+      const guest = byText(/^(Гостевая книга|Guestbook)/i);
+      if (!about && !hist && !act) return;
+      const sig = [about, hist, act].map((x) => (x ? x.innerText.length : 0)).join(':');
+      let card = oc.querySelector(':scope > .fz-side');
+      if (!card || card.dataset.sig !== sig) {
+        const lines = (el) => (el ? el.innerText.split('\n').map((t) => t.trim()).filter(Boolean) : []);
+        const al = lines(about);
+        const since = (al.find((t) => /^(Участник с|Member since)/i.test(t)) || '').replace(/^(Участник с|Member since)\s*/i, '');
+        const flag = about && about.querySelector('[data-testid^="flag-icon"]');
+        const country = flag ? (flag.closest('span, div').parentElement.innerText || '').trim() : '';
+        const steam = about && about.querySelector('a[href*="steamcommunity"]');
+        const hl = lines(hist), games = [];
+        for (let i = 1; i < hl.length; i++) if (/^\d[\d\s]*\s*(матч|match)/i.test(hl[i])) games.push(`${FZ.esc(hl[i - 1])} <i>${FZ.esc(hl[i].match(/^[\d\s]+/)[0].trim())}</i>`);
+        let days = null, total = 0, played = null;
+        if (act) {
+          const cells = [...act.querySelectorAll('[data-testid="activity-cell"]')];
+          total = cells.length;
+          if (total) {
+            const bg = cells.map((c) => getComputedStyle(c).backgroundColor);
+            const cnt = {};
+            bg.forEach((b) => (cnt[b] = (cnt[b] || 0) + 1));
+            const idle = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0]; // самый частый цвет — пустые дни
+            days = bg.filter((b) => b !== idle && !/rgba\(\d+, \d+, \d+, 0\)/.test(b)).length;
+          }
+          const m = (act.innerText || '').match(/(\d[\d\s]*)\s*(Сыгранн|matches played|played)/i);
+          if (m) played = +m[1].replace(/\s/g, '');
+        }
+        const word = (n, a, b, c) => { const k = n % 100, j = n % 10; return k > 10 && k < 20 ? c : j === 1 ? a : j > 1 && j < 5 ? b : c; };
+        const html = `
+          ${country || steam ? `<div class="fz-side-top">${flag ? `<span class="fz-side-flag">${flag.innerHTML}</span>` : ''}<span class="fz-side-country">${FZ.esc(country)}</span>${steam ? `<a class="fz-side-steam" href="${FZ.esc(steam.href)}" target="_blank" rel="noopener noreferrer" title="Профиль Steam">${steam.querySelector('svg') ? steam.querySelector('svg').outerHTML : 'Steam'}</a>` : ''}</div>` : ''}
+          ${since ? `<div class="fz-side-kv"><span>На FACEIT</span><b>с ${FZ.esc(since)}</b></div>` : ''}
+          ${games.length ? `<div class="fz-side-kv"><span>Игры</span><b>${games.join('<em>·</em>')}</b></div>` : ''}
+          ${days != null ? `<div class="fz-side-act"><div class="fz-side-kv"><span>Активность</span><b>${days} ${word(days, 'день', 'дня', 'дней')} из ${total}${played != null ? `<em>·</em>${played} ${word(played, 'матч', 'матча', 'матчей')}` : ''}</b></div><i class="fz-side-bar"><i style="width:${Math.round((days / Math.max(1, total)) * 100)}%"></i></i></div>` : ''}`;
+        if (!card) { card = document.createElement('div'); card.className = 'fz-root fz-side'; }
+        card.dataset.sig = sig;
+        card.innerHTML = html;
+        if (card.parentElement !== oc) oc.insertBefore(card, oc.firstChild);
+      }
+      for (const c of [about, hist, act, guest]) if (c) c.classList.add('fz-native-hidden');
+      // разделители FACEIT между спрятанными блоками
+      for (const c of kids) if (/Divider/.test(c.className) || (!c.innerText.trim() && !c.querySelector('img, svg'))) c.classList.add('fz-native-hidden');
     },
 
     startInline() {
@@ -222,6 +276,7 @@
           if (a.nextElementSibling !== this.block) a.insertAdjacentElement('afterend', this.block);
           this.placeEloChip(a);
           this.hideNative();
+          this.tidySide();
         } else if (!this.block.isConnected && !this.drawer && Date.now() - started > 9000) {
           this.openDrawer();
           FZ.toast('Elovate: не нашёл место на странице профиля — статистика в панели справа');
