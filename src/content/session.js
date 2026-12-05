@@ -30,12 +30,13 @@
         meId = (await FZ.resolveNick(S.myNickname)).player_id;
         meNick = S.myNickname;
       }
-      const [prof, st] = await Promise.all([
+      const [prof, st, live] = await Promise.all([
         FZ.api(`/players/${meId}`, true),
         FZ.api(`/players/${meId}/games/cs2/stats?limit=40`, true),
+        ext.runtime.sendMessage({ type: 'liveElo', nick: S.myNickname }).catch(() => null),
       ]);
       const g = (prof.games && prof.games.cs2) || {};
-      const elo = g.faceit_elo || null;
+      const elo = (live && live.elo) || g.faceit_elo || null;
       const rows = FZ.parseRecent(st.items);
       const { session } = await ext.storage.local.get('session');
       let ss = session && session.day === dayKey() ? session : null;
@@ -46,6 +47,10 @@
         const delta = elo - ss.lastElo;
         ss.deltas[rows[0].id] = delta;
         if (S.matchRecap) showRecap(rows[0], delta, ss.lastElo, elo);
+      }
+      // Elo обновился уже после того, как матч появился в истории — дописываем дельту последнему матчу
+      else if (rows[0] && rows[0].id === ss.lastMatch && ss.deltas[rows[0].id] === 0 && elo != null && ss.lastElo != null && elo !== ss.lastElo) {
+        ss.deltas[rows[0].id] = elo - ss.lastElo;
       }
       if (rows[0]) ss.lastMatch = rows[0].id;
       if (elo != null) ss.lastElo = elo;
