@@ -460,6 +460,192 @@
   }
 
   /* ====================================================================================
+     SCENE: настоящие шейдеры эффектов Wallpaper Engine
+     В scene.pkg лежат исходники шейдеров эффектов (shaders/effects/*.frag|.vert) — их диалект
+     GLSL + макросы HLSL. Переводим в GLSL ES 3.00 (WebGL2): свои common*.h, комбо, неявные
+     преобразования типов. Встроенные текстуры WE (шум, вороной, градиенты) генерируем сами.
+     ==================================================================================== */
+
+  const WE_INCLUDES = {
+    'common.h': `
+#define M_PI 3.14159265359
+#define M_PI_2 6.28318530718
+#define M_PI_HALF 1.57079632679
+#define SQRT_2 1.41421356237
+#define SQRT_3 1.73205080757
+float greyscale(vec3 c) { return dot(c, vec3(0.11, 0.59, 0.3)); }
+vec2 rotateVec2(vec2 v, float r) { vec2 cs = vec2(cos(r), sin(r)); return vec2(v.x * cs.x - v.y * cs.y, v.x * cs.y + v.y * cs.x); }
+vec2 rotateVec2(vec3 v, float r) { return rotateVec2(v.xy, r); }
+vec2 rotateVec2(vec4 v, float r) { return rotateVec2(v.xy, r); }
+float greyscale(vec4 c) { return greyscale(c.rgb); }
+vec3 hsv2rgb(vec3 c) { vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0); vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www); return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y); }
+vec3 rgb2hsv(vec3 c) { vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g)); vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y); float e = 1.0e-10; return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x); }
+vec2 oscillate(vec2 a, vec2 b, float t) { return mix(a, b, 0.5 + 0.5 * sin(t)); }
+`,
+    'common_perspective.h': `
+mat3 squareToQuad(vec2 p0, vec2 p1, vec2 p2, vec2 p3) {
+  float dx1 = p1.x - p2.x, dx2 = p3.x - p2.x, dx3 = p0.x - p1.x + p2.x - p3.x;
+  float dy1 = p1.y - p2.y, dy2 = p3.y - p2.y, dy3 = p0.y - p1.y + p2.y - p3.y;
+  float det = dx1 * dy2 - dx2 * dy1;
+  float a13 = (dx3 * dy2 - dx2 * dy3) / det, a23 = (dx1 * dy3 - dx3 * dy1) / det;
+  return mat3(p1.x - p0.x + a13 * p1.x, p1.y - p0.y + a13 * p1.y, a13,
+              p3.x - p0.x + a23 * p3.x, p3.y - p0.y + a23 * p3.y, a23,
+              p0.x, p0.y, 1.0);
+}
+`,
+    'common_blending.h': `
+float wbOv(float a, float b) { return a < 0.5 ? 2.0 * a * b : 1.0 - 2.0 * (1.0 - a) * (1.0 - b); }
+float wbSoft(float a, float b) { return b < 0.5 ? 2.0 * a * b + a * a * (1.0 - 2.0 * b) : sqrt(a) * (2.0 * b - 1.0) + 2.0 * a * (1.0 - b); }
+float wbDodge(float a, float b) { return b >= 1.0 ? 1.0 : min(1.0, a / (1.0 - b)); }
+float wbBurn(float a, float b) { return b <= 0.0 ? 0.0 : max(0.0, 1.0 - (1.0 - a) / b); }
+vec3 ApplyBlending(int mode, vec3 A, vec3 B, float opacity) {
+  vec3 r = B;
+  if (mode == 1) r = min(A, B);
+  else if (mode == 2) r = A * B;
+  else if (mode == 3) r = vec3(wbBurn(A.r, B.r), wbBurn(A.g, B.g), wbBurn(A.b, B.b));
+  else if (mode == 4) r = max(A + B - 1.0, 0.0);
+  else if (mode == 5) r = dot(A, vec3(0.3, 0.59, 0.11)) < dot(B, vec3(0.3, 0.59, 0.11)) ? A : B;
+  else if (mode == 6) r = max(A, B);
+  else if (mode == 7) r = 1.0 - (1.0 - A) * (1.0 - B);
+  else if (mode == 8) r = vec3(wbDodge(A.r, B.r), wbDodge(A.g, B.g), wbDodge(A.b, B.b));
+  else if (mode == 9) r = min(A + B, 1.0);
+  else if (mode == 10) r = dot(A, vec3(0.3, 0.59, 0.11)) > dot(B, vec3(0.3, 0.59, 0.11)) ? A : B;
+  else if (mode == 11) r = vec3(wbOv(A.r, B.r), wbOv(A.g, B.g), wbOv(A.b, B.b));
+  else if (mode == 12) r = vec3(wbSoft(A.r, B.r), wbSoft(A.g, B.g), wbSoft(A.b, B.b));
+  else if (mode == 13) r = vec3(wbOv(B.r, A.r), wbOv(B.g, A.g), wbOv(B.b, A.b));
+  else if (mode == 18) r = abs(A - B);
+  else if (mode == 19) r = A + B - 2.0 * A * B;
+  else if (mode == 20) r = max(A - B, 0.0);
+  else if (mode >= 30) r = A + B;
+  return mix(A, r, opacity);
+}
+`,
+  };
+
+  function weShaderSource(src, isFrag, defines) {
+    // неявные преобразования из HLSL: целые литералы → float (кроме строк с int/массивами/директивами)
+    let code = src.split('\n').map((line) => {
+      const t = line.trim();
+      if (!t || t[0] === '#' || t.startsWith('//') || /\b(int|ivec\d|uint|bool)\b|\[|for\s*\(|%|<<|>>/.test(t)) return line;
+      const ci = line.indexOf('//');
+      const body = ci >= 0 ? line.slice(0, ci) : line, tail = ci >= 0 ? line.slice(ci) : '';
+      return body.replace(/(^|[^\w.])(\d+)(?![\w.])/g, (m, pre, d, off, str) => (/[eE][+-]$/.test(str.slice(0, off + pre.length)) ? m : pre + d + '.0')) + tail;
+    }).join('\n');
+    const used = new Set();
+    code = code.replace(/^[ \t]*#include\s+"([^"]+)"[^\n]*$/gm, (m, name) => {
+      const k = name.split('/').pop();
+      if (used.has(k)) return '';
+      used.add(k);
+      // common_blending.h и common_perspective.h сами тянут common.h
+      let inc = WE_INCLUDES[k] || '';
+      if (k !== 'common.h' && !used.has('common.h')) { used.add('common.h'); inc = WE_INCLUDES['common.h'] + inc; }
+      return inc;
+    }).replace(/^[ \t]*#require[^\n]*$/gm, '');
+    // vec3/float x = texSample2D(...) — в HLSL лишние компоненты отбрасываются молча
+    const types = {};
+    code.replace(/\b(float|vec2|vec3|vec4)\s+([A-Za-z_]\w*)/g, (m, ty, n) => { types[n] = ty; return m; });
+    const sw = { float: '.r', vec2: '.rg', vec3: '.rgb' };
+    code = code.replace(/\b(float|vec2|vec3)\s+([A-Za-z_]\w*)\s*=\s*(texSample2D(?:Lod)?\s*\((?:[^()]|\([^()]*\))*\))\s*;/g, (m, ty, n, call) => `${ty} ${n} = ${call}${sw[ty]};`);
+    code = code.replace(/(^|[;{}\s])([A-Za-z_]\w*)\s*(=|\+=|-=|\*=)\s*(texSample2D(?:Lod)?\s*\((?:[^()]|\([^()]*\))*\))\s*;/g, (m, pre, n, op, call) => (sw[types[n]] ? `${pre}${n} ${op} ${call}${sw[types[n]]};` : m));
+    // все имена из #if/#elif, которые никто не определил, считаем нулём
+    const defs = Object.assign({}, defines);
+    code.replace(/^[ \t]*#(?:el)?if\b([^\n]*)$/gm, (m, expr) => {
+      expr.replace(/defined\s*\(?\s*\w+\s*\)?/g, '').replace(/\b([A-Z_][A-Z0-9_]*)\b/g, (mm, n) => { if (!(n in defs)) defs[n] = 0; return mm; });
+      return m;
+    });
+    const head = ['#version 300 es', 'precision highp float;', 'precision highp int;', 'precision highp sampler2D;',
+      '#define GLSL 1', '#define HLSL 0', '#define highp', '#define mediump', '#define lowp',
+      '#define mul(x, y) ((y) * (x))', '#define lerp mix', '#define frac fract', '#define CAST2(x) (vec2(x))', '#define CAST3(x) (vec3(x))',
+      '#define CAST4(x) (vec4(x))', '#define CAST3X3(x) (mat3(x))', '#define float1 float', '#define float2 vec2', '#define float3 vec3', '#define float4 vec4',
+      '#define saturate(x) (clamp(x, 0.0, 1.0))', '#define texSample2D texture', '#define texSample2DLod textureLod', '#define texture2D texture',
+      '#define atan2 atan', '#define fmod(x, y) ((x)-(y)*trunc((x)/(y)))', '#define ddx dFdx', '#define ddy(x) dFdy(-(x))', '#define log10(x) (log2(x) * 0.301029995663981)'];
+    for (const [k, v] of Object.entries(defs)) head.push(`#define ${k} ${v | 0}`);
+    if (isFrag) { head.push('out vec4 we_FragColor;', '#define varying in'); code = code.replace(/\bgl_FragColor\b/g, 'we_FragColor'); }
+    else head.push('#define attribute in', '#define varying out');
+    return head.join('\n') + '\n#line 1\n' + code;
+  }
+
+  /* разбор аннотаций: // [COMBO] {...} и uniform ... ; // {...} */
+  function weAnnotations(src) {
+    const combos = {}, uniforms = [], samplers = [];
+    for (const line of src.split('\n')) {
+      const c = line.match(/\/\/\s*\[COMBO\]\s*(\{.*\})/);
+      if (c) { try { const j = JSON.parse(c[1]); if (j.combo) combos[j.combo] = j.default | 0; } catch (e) { /* noop */ } continue; }
+      const u = line.match(/^\s*uniform\s+(\w+)\s+(\w+)\s*;\s*\/\/\s*(\{.*\})/);
+      if (!u) continue;
+      let j = {};
+      try { j = JSON.parse(u[3]); } catch (e) { continue; }
+      if (u[1] === 'sampler2D') { const m = u[2].match(/g_Texture(\d+)/); if (m) samplers.push({ slot: +m[1], combo: j.combo || null, def: j.default || null }); }
+      else if (j.material) uniforms.push({ type: u[1], name: u[2], key: j.material, def: j.default });
+    }
+    return { combos, uniforms, samplers };
+  }
+
+  /* встроенные текстуры Wallpaper Engine — процедурные заменители (бесшовные 256×256) */
+  function weBuiltinData(name) {
+    const N = 256, d = new Uint8Array(N * N * 4);
+    const n = String(name || '').toLowerCase();
+    let seed = 1;
+    for (const ch of n) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const fill = (f) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = f(x, y), i = (y * N + x) * 4; d[i] = v[0]; d[i + 1] = v[1]; d[i + 2] = v[2]; d[i + 3] = v[3]; } };
+    // бесшовный шум значений, несколько октав, свой на каждый канал
+    const valueNoise = () => {
+      const chans = [];
+      for (let c = 0; c < 4; c++) {
+        const out = new Float32Array(N * N);
+        let amp = 1, total = 0;
+        for (let cells = 4; cells <= 64; cells *= 2) {
+          const g = new Float32Array(cells * cells);
+          for (let i = 0; i < g.length; i++) g[i] = rnd();
+          for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+            const fx = x / N * cells, fy = y / N * cells, ix = Math.floor(fx), iy = Math.floor(fy);
+            const tx = fx - ix, ty = fy - iy, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+            const at = (a, b) => g[((b % cells) * cells) + (a % cells)];
+            const v = (at(ix, iy) * (1 - sx) + at(ix + 1, iy) * sx) * (1 - sy) + (at(ix, iy + 1) * (1 - sx) + at(ix + 1, iy + 1) * sx) * sy;
+            out[y * N + x] += v * amp;
+          }
+          total += amp; amp *= 0.5;
+        }
+        for (let i = 0; i < out.length; i++) out[i] /= total;
+        chans.push(out);
+      }
+      // растягиваем контраст
+      for (const ch of chans) { let lo = 1, hi = 0; for (const v of ch) { lo = Math.min(lo, v); hi = Math.max(hi, v); } for (let i = 0; i < ch.length; i++) ch[i] = (ch[i] - lo) / Math.max(1e-4, hi - lo); }
+      fill((x, y) => chans.map((ch) => Math.round(ch[y * N + x] * 255)));
+    };
+    const voronoi = (local) => {
+      const P = [];
+      for (let i = 0; i < 28; i++) P.push([rnd() * N, rnd() * N]);
+      const TAU = Math.PI * 2;
+      fill((x0, y0) => {
+        // лёгкая бесшовная волна, чтобы края ячеек были изогнутыми, как у настоящей каустики
+        const x = x0 + 6 * Math.sin(TAU * y0 * 2 / N) + 3 * Math.sin(TAU * y0 * 5 / N + 1.3);
+        const y = y0 + 6 * Math.sin(TAU * x0 * 3 / N + 0.7) + 3 * Math.sin(TAU * x0 * 4 / N);
+        let f1 = 1e9, f2 = 1e9;
+        for (const [px, py] of P) for (let oy = -N; oy <= N; oy += N) for (let ox = -N; ox <= N; ox += N) {
+          const dd = Math.hypot(x - px - ox, y - py - oy);
+          if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) f2 = dd;
+        }
+        // каустика — светлая сетка по границам ячеек: тонкая (local) и размытая (glow)
+        const cell = N / Math.sqrt(P.length), e = f2 - f1;
+        const v = local ? Math.pow(Math.max(0, 1 - e / (cell * 0.07)), 1.6) : Math.pow(Math.max(0, 1 - e / (cell * 0.3)), 2.4) * 0.85;
+        const b = Math.round(Math.min(1, v) * 255);
+        return [b, b, b, 255];
+      });
+    };
+    if (/black/.test(n)) fill(() => [0, 0, 0, 255]);
+    else if (/white/.test(n)) fill(() => [255, 255, 255, 255]);
+    else if (/noflow|flow/.test(n)) fill(() => [128, 128, 0, 255]);
+    else if (/uniform/.test(n)) fill(() => [rnd() * 255, rnd() * 255, rnd() * 255, rnd() * 255].map(Math.round));
+    else if (/voronoi/.test(n)) voronoi(/local/.test(n));
+    else if (/^gradient\//.test(n)) fill((x) => { const v = Math.round(Math.exp(-Math.pow((x / N - 0.5) / 0.09, 2)) * 255); return [v, v, v, 255]; });
+    else if (/noise|perlin|clouds|cloud|smoke/.test(n)) valueNoise();
+    else fill(() => [128, 128, 128, 255]);
+    return { data: d, w: N, h: N };
+  }
+
+  /* ====================================================================================
      SCENE: рендер
      ==================================================================================== */
 
@@ -582,7 +768,11 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
       const bool = (v, def) => { v = val(v, def); return v === true || v === 1 || v === '1' || v === 'true' || (v !== false && v !== 0 && v !== '0' && v !== 'false' && def); };
 
       // ---------- WebGL ----------
-      gl = canvas.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'low-power' });
+      const glOpts = { alpha: false, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'low-power' };
+      // WebGL2 нужен для настоящих шейдеров эффектов; без него — упрощённые эффекты
+      gl = canvas.getContext('webgl2', glOpts);
+      const GL2 = !!gl;
+      if (!gl) gl = canvas.getContext('webgl', glOpts);
       if (!gl) throw new Error('нет WebGL');
       const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
       const prog = (vs, fs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
@@ -602,7 +792,7 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
         gl.bindTexture(gl.TEXTURE_2D, t);
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-        if (src instanceof Uint8Array) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, src);
+        if (src === null || src instanceof Uint8Array) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, src);
         else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
         const f = nearest ? gl.NEAREST : gl.LINEAR;
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f);
@@ -624,6 +814,48 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
         }
         return { tex: mkTex(d, n, n), uvr: [0, 0, 1, 1], w: n, h: n };
       })();
+
+      const builtinCache = new Map();
+      const builtinTex = (name) => {
+        const k = String(name || '').toLowerCase();
+        if (builtinCache.has(k)) return builtinCache.get(k);
+        const b = weBuiltinData(k);
+        const tex = mkTex(b.data, b.w, b.h);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+        const r = { tex, uvr: [0, 0, 1, 1], w: b.w, h: b.h, imgW: b.w, imgH: b.h, builtin: true };
+        builtinCache.set(k, r);
+        return r;
+      };
+      const weProgCache = new Map();
+      function weProgram(shader, defines) {
+        const key = shader + JSON.stringify(defines);
+        if (weProgCache.has(key)) return weProgCache.get(key);
+        let r = null;
+        try {
+          const vsrc = td.decode(bytes('shaders/' + shader + '.vert')), fsrc = td.decode(bytes('shaders/' + shader + '.frag'));
+          const p = prog(weShaderSource(vsrc, false, defines), weShaderSource(fsrc, true, defines));
+          const uniforms = {};
+          const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+          for (let i = 0; i < n; i++) { const inf = gl.getActiveUniform(p, i); const nm = inf.name.replace(/\[0\]$/, ''); uniforms[nm] = gl.getUniformLocation(p, inf.name); }
+          r = { p, uniforms, aPos: gl.getAttribLocation(p, 'a_Position'), aTex: gl.getAttribLocation(p, 'a_TexCoord') };
+        } catch (e) { console.warn('[Elovate WE] шейдер ' + shader + ' не собрался:', String(e.message || e).slice(0, 400)); }
+        weProgCache.set(key, r);
+        return r;
+      }
+      const fsBuf = gl.createBuffer(); // полноэкранный квад: x y | s t
+      const passVS = `attribute vec2 p; attribute vec2 st; varying vec2 v; void main(){ v = st; gl_Position = vec4(p, 0.0, 1.0); }`;
+      const passFS = `precision mediump float; varying vec2 v; uniform sampler2D tx; uniform vec4 uvr; void main(){ gl_FragColor = texture2D(tx, vec2(mix(uvr.x, uvr.z, v.x), mix(uvr.y, uvr.w, v.y))); }`;
+      const BP = prog(passVS, passFS);
+      const bpa = { p: gl.getAttribLocation(BP, 'p'), st: gl.getAttribLocation(BP, 'st'), tx: gl.getUniformLocation(BP, 'tx'), uvr: gl.getUniformLocation(BP, 'uvr') };
+      function mkTarget(w, h) {
+        const tex = mkTex(null, w, h);
+        const fb = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return { tex, fb, w, h, uvr: [0, 0, 1, 1] };
+      }
 
       // ---------- текстуры ----------
       const texCache = new Map();
@@ -717,10 +949,79 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
         return r;
       }
 
+      const parseVals = (v, type) => {
+        const n = { float: 1, int: 1, bool: 1, vec2: 2, vec3: 3, vec4: 4 }[type] || 1;
+        let a;
+        if (typeof v === 'boolean') a = [v ? 1 : 0];
+        else if (typeof v === 'number') a = [v];
+        else if (Array.isArray(v)) a = v.map(Number);
+        else if (typeof v === 'string') a = v.trim().split(/[\s,]+/).map(Number);
+        else a = [0];
+        a = a.map((x) => (Number.isFinite(x) ? x : 0));
+        while (a.length < n) a.push(a.length === 1 && n > 1 ? a[0] : 0);
+        return a.slice(0, n);
+      };
+      /* эффект из pkg → проходы с настоящими шейдерами (или null, если шейдера нет/не собрался) */
+      async function buildEffect(e) {
+        const ej = json(String(e.file || '').toLowerCase());
+        if (!ej || !Array.isArray(ej.passes) || !ej.passes.length) return null;
+        const fbos = {};
+        for (const f of Array.isArray(ej.fbos) ? ej.fbos : []) if (f && f.name) fbos[f.name] = Math.max(1, num(f.scale, 1));
+        const out = [];
+        for (let j = 0; j < ej.passes.length; j++) {
+          const pj = ej.passes[j] || {};
+          const sp = (Array.isArray(e.passes) && e.passes[j]) || {};
+          const mat = json(pj.material);
+          const mp = mat && Array.isArray(mat.passes) && mat.passes[0];
+          if (!mp || !mp.shader) return null;
+          const shader = String(mp.shader).replace(/\\/g, '/').toLowerCase();
+          if (files['shaders/' + shader + '.frag'] == null || files['shaders/' + shader + '.vert'] == null) return null;
+          const annV = weAnnotations(td.decode(bytes('shaders/' + shader + '.vert')));
+          const annF = weAnnotations(td.decode(bytes('shaders/' + shader + '.frag')));
+          const defines = Object.assign({}, annV.combos, annF.combos, mp.combos || {}, pj.combos || {}, sp.combos || {});
+          const texName = (slot) => {
+            if (Array.isArray(sp.textures) && sp.textures[slot] != null) return sp.textures[slot];
+            if (Array.isArray(mp.textures) && mp.textures[slot] != null) return mp.textures[slot];
+            return null;
+          };
+          const slots = [];
+          const seen = new Set();
+          for (const smp of annV.samplers.concat(annF.samplers)) {
+            if (smp.slot === 0 || seen.has(smp.slot)) continue;
+            seen.add(smp.slot);
+            const tn = texName(smp.slot);
+            let t = typeof tn === 'string' ? await loadTex(tn) : null;
+            if (!t && typeof tn === 'string' && !/^_rt_/i.test(tn)) t = builtinTex(tn);
+            if (t) { if (smp.combo) defines[smp.combo] = 1; }
+            else { if (smp.combo) defines[smp.combo] = 0; if (smp.def) t = builtinTex(smp.def); }
+            if (t) slots[smp.slot] = t;
+          }
+          for (const k of Object.keys(defines)) defines[k] = typeof defines[k] === 'boolean' ? +defines[k] : (parseInt(defines[k], 10) || 0);
+          const P = weProgram(shader, defines);
+          if (!P) return null;
+          const cv = Object.assign({}, mp.constantshadervalues || {}, sp.constantshadervalues || {});
+          const consts = [];
+          for (const u of annV.uniforms.concat(annF.uniforms)) {
+            const loc = P.uniforms[u.name];
+            if (!loc || consts.some((c) => c.name === u.name)) continue;
+            const v = cv[u.key] !== undefined ? val(cv[u.key], u.def) : u.def;
+            consts.push({ name: u.name, loc, type: u.type, v: parseVals(v, u.type) });
+          }
+          const bind = Array.isArray(pj.bind) ? pj.bind.filter((b) => b && b.name).map((b) => ({ name: b.name, index: b.index | 0 })) : null;
+          out.push({ P, slots, consts, bind, target: pj.target || null, fbos, blend: String(mp.blending || 'normal').toLowerCase() });
+        }
+        return out;
+      }
+
       async function effectsOf(o) {
-        const fx = { shake: [0, 0, 0, 0], wave: [0, 0, 0, 0], sway: [0, 0, 0, 0], scroll: [0, 0], pulse: [0, 0], spin: 0, alpha: 1, tint: [1, 1, 1], mask: null };
+        const fx = { shake: [0, 0, 0, 0], wave: [0, 0, 0, 0], sway: [0, 0, 0, 0], scroll: [0, 0], pulse: [0, 0], spin: 0, alpha: 1, tint: [1, 1, 1], mask: null, chain: [] };
         for (const e of Array.isArray(o.effects) ? o.effects : []) {
           if (!e || !bool(e.visible, true)) continue;
+          if (GL2) {
+            let built = null;
+            try { built = await buildEffect(e); } catch (err) { console.warn('[Elovate WE] эффект', e.file, err); }
+            if (built) { fx.chain.push(...built); continue; }
+          }
           const name = (String(e.file || '').toLowerCase().match(/effects\/([^/]+)\//) || [])[1] || '';
           const ps = (Array.isArray(e.passes) && e.passes[0]) || {};
           const cv = ps.constantshadervalues || {};
@@ -918,6 +1219,101 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
         };
       }
 
+      // ---------- цепочка эффектов слоя (рендер в текстуру) ----------
+      const blitBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, blitBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 0, 1, -1, 1, 0, -1, 1, 0, 1, 1, 1, 1, 1]), gl.STATIC_DRAW);
+      const ID4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+      function runChain(it, uvr, time, dt, cw, ch) {
+        const t = it.t;
+        if (!it.rt) {
+          const iw = t.frames ? t.frameW : t.imgW, ih = t.frames ? t.frameH : t.imgH;
+          const k = Math.min(1, 2048 / Math.max(iw, ih, 1));
+          const w = Math.max(1, Math.round(iw * k)), h = Math.max(1, Math.round(ih * k));
+          const vb = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+          // a_Position в пикселях слоя (как у WE), a_TexCoord: t=0 — верх картинки
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-w / 2, -h / 2, 0, 0, 0, w / 2, -h / 2, 0, 1, 0, -w / 2, h / 2, 0, 0, 1, w / 2, h / 2, 0, 1, 1]), gl.STATIC_DRAW);
+          it.rt = { a: mkTarget(w, h), b: mkTarget(w, h), named: {}, w, h, vb, mvp: [2 / w, 0, 0, 0, 0, 2 / h, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], mvpi: [w / 2, 0, 0, 0, 0, h / 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] };
+        }
+        const R = it.rt;
+        gl.disable(gl.BLEND);
+        // база: текстура слоя (кадр спрайта / обрезка паддинга) → A
+        gl.bindFramebuffer(gl.FRAMEBUFFER, R.a.fb);
+        gl.viewport(0, 0, R.w, R.h);
+        gl.useProgram(BP);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.uniform1i(bpa.tx, 0);
+        gl.uniform4fv(bpa.uvr, uvr);
+        gl.bindBuffer(gl.ARRAY_BUFFER, blitBuf);
+        gl.enableVertexAttribArray(bpa.p); gl.enableVertexAttribArray(bpa.st);
+        gl.vertexAttribPointer(bpa.p, 2, gl.FLOAT, false, 16, 0); gl.vertexAttribPointer(bpa.st, 2, gl.FLOAT, false, 16, 8);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.disableVertexAttribArray(bpa.p); gl.disableVertexAttribArray(bpa.st);
+        let cur = R.a, other = R.b;
+        const mx = mouse.x, my = 1 - mouse.y;
+        for (const ps of it.fx.chain) {
+          let target = other;
+          if (ps.target) {
+            if (!R.named[ps.target]) { const sc = ps.fbos[ps.target] || 1; R.named[ps.target] = mkTarget(Math.max(1, Math.round(R.w / sc)), Math.max(1, Math.round(R.h / sc))); }
+            target = R.named[ps.target];
+          }
+          gl.bindFramebuffer(gl.FRAMEBUFFER, target.fb);
+          gl.viewport(0, 0, target.w, target.h);
+          const P = ps.P, Uu = P.uniforms;
+          gl.useProgram(P.p);
+          const src = (slot) => {
+            if (ps.bind) { const b = ps.bind.find((x) => x.index === slot); if (b) return b.name === 'previous' ? cur : (R.named[b.name] || cur); }
+            return slot === 0 ? cur : ps.slots[slot];
+          };
+          for (let slot = 0; slot < 8; slot++) {
+            const loc = Uu['g_Texture' + slot];
+            if (!loc) continue;
+            const T = (src(slot) !== target && src(slot)) || WHITE;
+            gl.activeTexture(gl.TEXTURE0 + slot);
+            gl.bindTexture(gl.TEXTURE_2D, T.tex);
+            gl.uniform1i(loc, slot);
+            const rl = Uu['g_Texture' + slot + 'Resolution'];
+            if (rl) gl.uniform4f(rl, T.w, T.h, T.imgW || T.w, T.imgH || T.h);
+          }
+          for (const c of ps.consts) {
+            if (c.type === 'vec2') gl.uniform2fv(c.loc, c.v);
+            else if (c.type === 'vec3') gl.uniform3fv(c.loc, c.v);
+            else if (c.type === 'vec4') gl.uniform4fv(c.loc, c.v);
+            else if (c.type === 'int' || c.type === 'bool') gl.uniform1i(c.loc, c.v[0] | 0);
+            else gl.uniform1f(c.loc, c.v[0]);
+          }
+          const set1 = (n, v) => { if (Uu[n]) gl.uniform1f(Uu[n], v); };
+          const setM = (n, m) => { if (Uu[n]) gl.uniformMatrix4fv(Uu[n], false, m); };
+          set1('g_Time', time); set1('g_Frametime', dt); set1('g_Brightness', 1); set1('g_UserAlpha', 1); set1('g_Alpha', 1);
+          set1('g_Daytime', ((Date.now() / 1000 - new Date().getTimezoneOffset() * 60) % 86400) / 86400);
+          setM('g_ModelViewProjectionMatrix', R.mvp); setM('g_ViewProjectionMatrix', R.mvp); setM('g_ModelViewProjectionMatrixInverse', R.mvpi);
+          setM('g_ModelMatrix', ID4); setM('g_EffectTextureProjectionMatrix', ID4); setM('g_EffectTextureProjectionMatrixInverse', ID4);
+          if (Uu.g_TexelSize) gl.uniform2f(Uu.g_TexelSize, 1 / R.w, 1 / R.h);
+          if (Uu.g_TexelSizeHalf) gl.uniform2f(Uu.g_TexelSizeHalf, 0.5 / R.w, 0.5 / R.h);
+          if (Uu.g_PointerPosition) gl.uniform2f(Uu.g_PointerPosition, mx, my);
+          if (Uu.g_PointerPositionLast) gl.uniform2f(Uu.g_PointerPositionLast, mx, my);
+          if (Uu.g_ParallaxPosition) gl.uniform2f(Uu.g_ParallaxPosition, mouse.x, mouse.y);
+          if (Uu.g_Screen) gl.uniform3f(Uu.g_Screen, cw, ch, cw / ch);
+          if (Uu.g_Color) gl.uniform3f(Uu.g_Color, 1, 1, 1);
+          if (Uu.g_Color4) gl.uniform4f(Uu.g_Color4, 1, 1, 1, 1);
+          if (ps.blend === 'additive') { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); }
+          else if (ps.blend === 'translucent') { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
+          else gl.disable(gl.BLEND);
+          gl.bindBuffer(gl.ARRAY_BUFFER, R.vb);
+          if (P.aPos >= 0) { gl.enableVertexAttribArray(P.aPos); gl.vertexAttribPointer(P.aPos, 3, gl.FLOAT, false, 20, 0); }
+          if (P.aTex >= 0) { gl.enableVertexAttribArray(P.aTex); gl.vertexAttribPointer(P.aTex, 2, gl.FLOAT, false, 20, 12); }
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          if (P.aPos >= 0) gl.disableVertexAttribArray(P.aPos);
+          if (P.aTex >= 0) gl.disableVertexAttribArray(P.aTex);
+          gl.disable(gl.BLEND);
+          if (!ps.target) { cur = target; other = target === R.a ? R.b : R.a; }
+        }
+        for (let slot = 7; slot >= 0; slot--) { gl.activeTexture(gl.TEXTURE0 + slot); gl.bindTexture(gl.TEXTURE_2D, null); }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, cw, ch);
+        return cur;
+      }
+
       // ---------- кадр ----------
       const disp = [0, 0];
       const pArr = [];
@@ -950,10 +1346,13 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
         for (const it of items) {
           const ox = par.on ? -it.depth[0] * disp[0] * W * 0.1 : 0;
           const oy = par.on ? -it.depth[1] * disp[1] * W * 0.1 : 0;
-          if (it.blend === 'additive') gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-          else if (it.blend === 'disabled' || it.blend === 'opaque') gl.blendFunc(gl.ONE, gl.ZERO);
-          else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-          gl.enable(gl.BLEND);
+          const setBlend = () => {
+            if (it.blend === 'additive') gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+            else if (it.blend === 'disabled' || it.blend === 'opaque') gl.blendFunc(gl.ONE, gl.ZERO);
+            else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            gl.enable(gl.BLEND);
+          };
+          setBlend();
           if (it.kind === 'image') {
             const t = it.t;
             if (t.video && t.video.readyState >= 2) { gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, t.video); }
@@ -963,6 +1362,12 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
               let tt = time % total, fi = 0;
               while (fi < t.frames.length - 1 && tt > t.frames[fi].ft) { tt -= t.frames[fi].ft; fi++; }
               uvr = t.frames[fi].uvr;
+            }
+            let drawTex = t.tex;
+            if (it.fx.chain.length) {
+              try { const out = runChain(it, uvr, time, dt, cw, ch); drawTex = out.tex; uvr = out.uvr; }
+              catch (e) { console.warn('[Elovate WE] эффекты слоя отключены:', e); it.fx.chain = []; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cw, ch); }
+              setBlend();
             }
             const sx = it.size[0] * it.scale[0], sy = it.size[1] * it.scale[1];
             let ox2 = it.origin[0] + ox, oy2 = it.origin[1] + oy;
@@ -977,7 +1382,7 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
             gl.uniform1f(U.bright, it.bright);
             gl.uniform4fv(U.shake, it.fx.shake); gl.uniform4fv(U.wave, it.fx.wave); gl.uniform4fv(U.sway, it.fx.sway);
             gl.uniform2fv(U.scroll, it.fx.scroll); gl.uniform2fv(U.pulse, it.fx.pulse); gl.uniform1f(U.spin, it.fx.spin);
-            gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.uniform1i(U.tx, 0);
+            gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, drawTex); gl.uniform1i(U.tx, 0);
             const mk = it.fx.mask || WHITE;
             gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mk.tex); gl.uniform1i(U.mk, 1);
             gl.uniform4fv(U.mkr, mk.uvr); gl.uniform1f(U.hasMk, it.fx.mask ? 1 : 0);
@@ -1032,5 +1437,5 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
     throw new Error('тип обоев не поддерживается: ' + type);
   };
   // для тестов
-  FZ.weInternals = { parsePkg, parseTex, lz4, dxt, sniff };
+  FZ.weInternals = { parsePkg, parseTex, lz4, dxt, sniff, weShaderSource, weAnnotations };
 })();
