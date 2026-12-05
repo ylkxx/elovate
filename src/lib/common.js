@@ -104,7 +104,8 @@
     drawerOpen: true,
     // профиль
     profileStats: true,
-    hideNativeStats: true, // прятать родной блок FACEIT «Недавние результаты» под нашей панелью
+    hideNativeStats: true, // прятать родные «Недавние результаты» и «Недавние матчи» под нашей панелью
+    tidyProfile: true, // компактная левая колонка профиля (страна, Steam, игры, активность) без «о себе» и гостевой книги
     historyDepth: 300,
     // фон
     bgEnabled: false,
