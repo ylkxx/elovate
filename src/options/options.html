@@ -109,7 +109,9 @@
             <label class="filebtn" id="weBtn"><input type="file" id="weDir" webkitdirectory directory multiple>🖼 Из Wallpaper Engine…</label>
             <span class="hint" id="weCount"></span>
           </div>
-          <p class="hint">Выбери папку с обоями Wallpaper Engine — подписки из Мастерской лежат в <code>Steam\steamapps\workshop\content\431960</code>, свои — в <code>Steam\steamapps\common\wallpaper_engine\projects\myprojects</code>. Можно выбрать и папку одной обоины (в Wallpaper Engine: ПКМ по обоине → «Открыть в проводнике»). Видео-обои ставятся целиком; у «сцен» и веб-обоев ставится их анимированное превью.</p>
+          <p class="hint">Выбери папку с обоями Wallpaper Engine — подписки из Мастерской лежат в <code>Steam\steamapps\workshop\content\431960</code>, свои — в <code>Steam\steamapps\common\wallpaper_engine\projects\myprojects</code>. Можно выбрать и папку одной обоины (в Wallpaper Engine: ПКМ по обоине → «Открыть в проводнике»). Видео и веб-обои ставятся целиком, веб-обои реагируют на мышь. Сцены рисуются упрощённо: слои, параллакс, простые эффекты и частицы. Без звука и аудиовизуализации. У обоев-приложений (.exe) — только превью.</p>
+          <label class="switch"><input type="checkbox" data-key="weFull"><i></i>Запускать сцены и веб-обои целиком (выкл. — только превью, легче для слабых ПК)</label>
+          <label class="switch"><input type="checkbox" data-key="weMouse"><i></i>Обои реагируют на мышь (параллакс, интерактивные веб-обои)</label>
           <div class="we-grid" id="weGrid"></div>
         </div>
       </div>
@@ -129,6 +131,9 @@
       <div class="grid3">
         <div class="field"><label>Стекло под карточками <output id="o-glassBlur"></output></label><input type="range" data-key="glassBlur" data-num min="0" max="30" step="1"></div>
       </div>
+      <label class="switch"><input type="checkbox" data-key="bgPauseBlur"><i></i>Пауза анимации фона, когда браузер не в фокусе (ты в игре или в другом окне)</label>
+      <label class="switch"><input type="checkbox" data-key="bgPauseRoom"><i></i>Пауза анимации фона в матчруме</label>
+      <p class="hint">В скрытой вкладке фон стоит на паузе всегда. Пауза работает для видео, пресетов и обоев Wallpaper Engine (GIF браузер остановить не даёт).</p>
       <p class="hint">«Стекло» размывает фон под карточками FACEIT — фон остаётся, но не мешает читать. Работает с картинкой, GIF, видео и пресетами Particles/Matrix (у CSS-пресетов — через размытие браузера). Рекомендую: затемнение 45–60%, стекло 14–22px, прозрачность карточек 55–75% — тогда стекло хорошо видно, а текст читается.</p>
       <div class="status" id="bgStatus"></div>
     </section>
