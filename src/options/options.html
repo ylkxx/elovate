@@ -10,7 +10,7 @@
 <body>
   <div id="fz-bg"></div>
   <aside class="nav">
-    <div class="logo"><img src="../icons/logo.webp" alt="" width="44" height="44"><div><b>Elovate</b><small>для FACEIT · v2.5</small></div></div>
+    <div class="logo"><img src="../icons/logo.webp" alt="" width="44" height="44"><div><b>Elovate</b><small>для FACEIT · v3.0</small></div></div>
     <a href="#main" class="active">Основное</a>
     <a href="#stats">Статистика</a>
     <a href="#bg">Фон</a>
@@ -101,9 +101,17 @@
         <label class="drop" id="drop">
           <input type="file" id="bgFile" accept="image/*,video/mp4,video/webm">
           <b>Перетащи или выбери файл</b>
-          <span>JPG / PNG / WebP / GIF (анимированный) / MP4 / WebM · до ~50 МБ</span>
+          <span>JPG / PNG / WebP / GIF (анимированный) / MP4 / WebM · до ~150 МБ</span>
         </label>
         <div class="media-prev" id="mediaPrev"></div>
+        <div class="we">
+          <div class="row wrap">
+            <label class="filebtn" id="weBtn"><input type="file" id="weDir" webkitdirectory directory multiple>🖼 Из Wallpaper Engine…</label>
+            <span class="hint" id="weCount"></span>
+          </div>
+          <p class="hint">Выбери папку с обоями Wallpaper Engine — подписки из Мастерской лежат в <code>Steam\steamapps\workshop\content\431960</code>, свои — в <code>Steam\steamapps\common\wallpaper_engine\projects\myprojects</code>. Можно выбрать и папку одной обоины (в Wallpaper Engine: ПКМ по обоине → «Открыть в проводнике»). Видео-обои ставятся целиком; у «сцен» и веб-обоев ставится их анимированное превью.</p>
+          <div class="we-grid" id="weGrid"></div>
+        </div>
       </div>
       <div class="pane" data-pane="url">
         <div class="row">
@@ -231,7 +239,7 @@
     <section id="zero" class="card">
       <h2>Faceit Zero</h2>
       <label class="switch"><input type="checkbox" data-key="zeroFaceit"><i></i><b>Faceit Zero</b> — компактная минималистичная страница «Играть»</label>
-      <p class="hint">На странице «Играть» остаются только ранг (уровень, Elo, прогресс, место), карточки друзей и кнопка «Играть» — без сезонов, бейджей, поиска группы, вкладок, режимов, серверов, статистики и плашки «Europe 5v5 Queue». Короткие подписи, компактные размеры, лёгкий блик на кнопке старта. Режим, карты и очередь сохраняются те, что выбраны — чтобы поменять их, выключи Zero.</p>
+      <p class="hint">На странице «Играть» остаются только ранг (уровень, Elo, прогресс, место), карточки друзей и кнопка «Играть» — без сезонов, бейджей, поиска группы, вкладок, режимов, серверов, статистики и плашки «Europe 5v5 Queue». Короткие подписи, компактные размеры, лёгкий блик на кнопке старта. Режим (Стандартный / Супер матч / Премиум) выбирается стрелкой рядом с «Играть»; карты и очередь — те, что были выбраны, поменять их можно, выключив Zero.</p>
     </section>
 
     <!-- ДОП -->

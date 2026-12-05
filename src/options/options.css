@@ -119,3 +119,16 @@ button.danger { background: rgba(255,91,107,.18); color: #ff5b6b; }
 .ext-lvls > div { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 10px; background: rgba(255,255,255,.04); font-size: 11px; color: var(--fz-muted, #9aa1ad); font-variant-numeric: tabular-nums; }
 .ext-lvls > div b { color: var(--fz-text, #fff); font-size: 12px; }
 .ext-lvls.off { opacity: .4; }
+
+/* Wallpaper Engine */
+.we { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.07); }
+.we code { font-size: 11px; padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.07); }
+.we-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; max-height: 520px; overflow: auto; }
+.we-item { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; background: rgba(255,255,255,.03); color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.we-item:hover { border-color: var(--fz-accent, #ff5500); }
+.we-item img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 6px; background: #000; }
+.we-item b { font-size: 12px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.we-item small { font-size: 11px; color: var(--fz-muted, #9aa1ad); }
+.we-tag { position: absolute; top: 10px; left: 10px; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 700; background: rgba(0,0,0,.65); color: #fff; }
+.we-tag.video { background: var(--fz-accent, #ff5500); }
+.we-item.busy { opacity: .5; pointer-events: none; }

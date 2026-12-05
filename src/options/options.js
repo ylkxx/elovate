@@ -232,7 +232,7 @@
 
   async function handleBgFile(file) {
     if (!file) return;
-    if (file.size > 60 * 1024 * 1024) return status('#bgStatus', 'Файл больше 60 МБ — возьми полегче', 'err');
+    if (file.size > 150 * 1024 * 1024) return status('#bgStatus', `Файл ${Math.round(file.size / 1048576)} МБ — больше 150 МБ, возьми полегче или сожми видео`, 'err');
     status('#bgStatus', 'Сохраняю файл…');
     const data = await readAsDataURL(file);
     await FZ.setMedia('bg', { data, mime: file.type, name: file.name });
@@ -249,6 +249,63 @@
     status('#bgStatus', `✓ Фон «${file.name}» сохранён${themed ? ' · тема подобрана под картинку' : ''}`, 'ok');
   }
   $('#bgFile').onchange = (e) => handleBgFile(e.target.files[0]);
+
+  /* ---------- Wallpaper Engine ----------
+     В папке каждой обоины есть project.json: title, type (video / scene / web), file, preview.
+     Видео ставим как есть; у сцен и веб-обоев файл не проигрывается в браузере — ставим превью (обычно GIF). */
+  let weUrls = [];
+  let weItems = [];
+  async function scanWallpaperEngine(files) {
+    weUrls.forEach((u) => URL.revokeObjectURL(u));
+    weUrls = [];
+    const byPath = new Map();
+    for (const f of files) byPath.set((f.webkitRelativePath || f.name).replace(/\\/g, '/'), f);
+    const projects = [...byPath.keys()].filter((p) => /(^|\/)project\.json$/i.test(p));
+    const items = [];
+    for (const pj of projects) {
+      const dir = pj.replace(/project\.json$/i, '');
+      let meta = {};
+      try { meta = JSON.parse(await byPath.get(pj).text()); } catch (e) { continue; }
+      const type = String(meta.type || '').toLowerCase();
+      const main = meta.file ? byPath.get(dir + meta.file) : null;
+      const preview = meta.preview ? byPath.get(dir + meta.preview) : null;
+      const isVideo = !!main && (type === 'video' || /\.(mp4|webm|m4v)$/i.test(main.name));
+      const isImage = !!main && /\.(png|jpe?g|gif|webp)$/i.test(main.name);
+      const use = isVideo || isImage ? main : preview;
+      if (!use) continue;
+      items.push({ title: meta.title || dir.split('/').filter(Boolean).pop() || 'Обои', type: isVideo ? 'video' : isImage ? 'image' : type || 'scene', file: use, preview, viaPreview: use === preview });
+    }
+    items.sort((a, b) => (a.type === 'video' ? 0 : 1) - (b.type === 'video' ? 0 : 1) || a.title.localeCompare(b.title));
+    weItems = items;
+    const label = { video: 'Видео', image: 'Картинка', scene: 'Сцена · превью', web: 'Веб · превью', application: 'Прил. · превью' };
+    $('#weCount').textContent = items.length ? `Найдено обоев: ${items.length}` : 'В этой папке нет обоев Wallpaper Engine (project.json)';
+    $('#weGrid').innerHTML = items.map((it, i) => {
+      const src = it.preview ? URL.createObjectURL(it.preview) : '';
+      if (src) weUrls.push(src);
+      const mb = (it.file.size / 1048576).toFixed(it.file.size > 1048576 * 10 ? 0 : 1);
+      return `<button type="button" class="we-item" data-i="${i}" title="${FZ.esc(it.title)}">
+        ${src ? `<img src="${src}" alt="" loading="lazy">` : '<img alt="">'}
+        <span class="we-tag ${it.type === 'video' ? 'video' : ''}">${label[it.type] || 'Превью'}</span>
+        <b>${FZ.esc(it.title)}</b><small>${mb} МБ${it.viaPreview ? ' · ставится превью' : ''}</small></button>`;
+    }).join('');
+  }
+  $('#weDir').onchange = (e) => {
+    const files = [...(e.target.files || [])];
+    if (!files.length) return;
+    $('#weCount').textContent = `Читаю ${files.length} файлов…`;
+    scanWallpaperEngine(files).catch((err) => { $('#weCount').textContent = 'Не удалось прочитать папку: ' + err.message; });
+    e.target.value = '';
+  };
+  $('#weGrid').onclick = async (e) => {
+    const b = e.target.closest('.we-item');
+    if (!b) return;
+    const it = weItems[+b.dataset.i];
+    if (!it) return;
+    b.classList.add('busy');
+    // имя файла для статуса — название обоины
+    const file = new File([it.file], `${it.title} (Wallpaper Engine)`, { type: it.file.type || (/\.webm$/i.test(it.file.name) ? 'video/webm' : /\.mp4$/i.test(it.file.name) ? 'video/mp4' : /\.gif$/i.test(it.file.name) ? 'image/gif' : 'image/jpeg') });
+    try { await handleBgFile(file); } finally { b.classList.remove('busy'); }
+  };
   const drop = $('#drop');
   drop.addEventListener('dragover', (e) => {
     e.preventDefault();
