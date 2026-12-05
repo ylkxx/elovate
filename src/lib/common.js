@@ -104,6 +104,7 @@
     drawerOpen: true,
     // профиль
     profileStats: true,
+    hideNativeStats: true, // прятать родной блок FACEIT «Недавние результаты» под нашей панелью
     historyDepth: 300,
     // фон
     bgEnabled: false,
@@ -118,6 +119,7 @@
     bgPauseBlur: true, // пауза, когда окно браузера не в фокусе (например, ты в игре)
     weFull: true, // обои Wallpaper Engine (сцены и веб) запускать целиком, а не превью
     weMouse: true, // обои реагируют на мышь (параллакс, интерактив)
+    weQuality: 'balance', // нагрузка сцен WE: max / balance / eco / min
     topFade: false, // родной баннер с затемнением сверху на «Играть» (перекрывает свой фон)
     // тема
     opaquePage: true, // непрозрачный фон страницы (против прозрачности Zen)
