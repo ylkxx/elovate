@@ -79,7 +79,7 @@
     if (key === lastBgKey) return;
     lastBgKey = key;
     const box = $('#fz-bg');
-    box.innerHTML = '';
+    FZ.setHTML(box, '');
     box.className = '';
     if (!S.bgEnabled) return;
     let media = null;
@@ -201,9 +201,9 @@
   showTab();
 
   /* ---------- фон ---------- */
-  $('#presets').innerHTML = PRESETS.map(
+  FZ.setHTML($('#presets'), PRESETS.map(
     (p) => `<button type="button" class="preset" data-preset="${p.id}"><span style="background:${p.css}"></span>${p.name}</button>`
-  ).join('');
+  ).join(''));
   $('#presets').onclick = (e) => {
     const b = e.target.closest('[data-preset]');
     if (!b) return;
@@ -303,7 +303,7 @@
     weItems = items;
     const label = { video: 'Видео', image: 'Картинка', scene: 'Сцена', web: 'Веб', application: 'Прил. · превью' };
     $('#weCount').textContent = items.length ? `Найдено обоев: ${items.length}` : 'В этой папке нет обоев Wallpaper Engine (project.json)';
-    $('#weGrid').innerHTML = items.map((it, i) => {
+    FZ.setHTML($('#weGrid'), items.map((it, i) => {
       const src = it.preview ? URL.createObjectURL(it.preview) : '';
       if (src) weUrls.push(src);
       const mb = (it.size / 1048576).toFixed(it.size > 1048576 * 10 ? 0 : 1);
@@ -313,7 +313,7 @@
         ${src ? `<img src="${src}" alt="" loading="lazy">` : '<img alt="">'}
         <span class="we-tag ${full || it.type === 'video' ? 'video' : ''}">${label[it.type] || 'Превью'}</span>
         <b>${FZ.esc(it.title)}</b><small>${mb} МБ${note}</small></button>`;
-    }).join('');
+    }).join(''));
   }
   const mimeOf = (f) => f.type || (/\.webm$/i.test(f.name) ? 'video/webm' : /\.mp4$/i.test(f.name) ? 'video/mp4' : /\.gif$/i.test(f.name) ? 'image/gif' : /\.png$/i.test(f.name) ? 'image/png' : 'image/jpeg');
   async function importWallpaper(it) {
@@ -388,7 +388,7 @@
     const m = await FZ.getMedia('bg');
     const box = $('#mediaPrev');
     if (!m) {
-      box.innerHTML = '';
+      FZ.setHTML(box, '');
       return;
     }
     const isV = (m.mime || '').startsWith('video');
@@ -397,7 +397,7 @@
     // обои, выбранные старой версией (до 3.1), сохранены только превью — подсказываем выбрать заново
     const old = !m.we && !isV && / \(Wallpaper Engine\)$/.test(m.name || '');
     const kind = m.we ? (m.we.type === 'scene' ? 'Wallpaper Engine · сцена' : 'Wallpaper Engine · веб') : old ? 'превью из старой версии — выбери обои заново, чтобы они ожили' : isV ? 'видео' : 'изображение';
-    box.innerHTML = `<div class="mp-thumb"></div><div><b></b><small>${kind} · ${(bytes / 1048576).toFixed(1)} МБ</small></div><button type="button" class="ghost" id="delMedia">Удалить</button>`;
+    FZ.setHTML(box, `<div class="mp-thumb"></div><div><b></b><small>${kind} · ${(bytes / 1048576).toFixed(1)} МБ</small></div><button type="button" class="ghost" id="delMedia">Удалить</button>`);
     box.querySelector('b').textContent = m.name || 'файл';
     const th = box.querySelector('.mp-thumb');
     if (isV) {
@@ -412,9 +412,9 @@
   }
 
   /* ---------- тема ---------- */
-  $('#colors').innerHTML = COLOR_KEYS.map(
+  FZ.setHTML($('#colors'), COLOR_KEYS.map(
     ([k, n]) => `<label class="color"><input type="color" data-color="${k}"><span>${n}</span><code></code></label>`
-  ).join('');
+  ).join(''));
   $('#colors').addEventListener('input', (e) => {
     const k = e.target.dataset.color;
     if (!k) return;
@@ -423,9 +423,9 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => save({ theme: { [k]: e.target.value }, themeMode: 'manual' }), 200);
   });
-  $('#themePresets').innerHTML = Object.entries(FZ.PRESET_THEMES)
+  FZ.setHTML($('#themePresets'), Object.entries(FZ.PRESET_THEMES)
     .map(([id, t]) => `<button type="button" data-theme="${id}" style="--a:${t.accent};--b:${t.accent2};--c:${t.bg}"><i></i>${id}</button>`)
-    .join('');
+    .join(''));
   $('#themePresets').onclick = (e) => {
     const b = e.target.closest('[data-theme]');
     if (b) save({ theme: { ...FZ.PRESET_THEMES[b.dataset.theme] }, themeMode: 'manual' });
@@ -475,19 +475,19 @@
 
   /* ---------- уровни ---------- */
   function renderLevels(custom) {
-    $('#lvlStyles').innerHTML = FZ.LEVEL_STYLES.map((st) => {
+    FZ.setHTML($('#lvlStyles'), FZ.LEVEL_STYLES.map((st) => {
       const icons = Array.from({ length: 10 }, (_, i) =>
         FZ.levelSvg(i + 1, st.id === 'custom' ? 'ring' : st.id, 30, st.id === 'custom' ? custom : null)
       ).join('');
       return `<button type="button" class="lvl-style ${S.levelStyle === st.id ? 'active' : ''}" data-style="${st.id}"><b>${st.name}${st.theme ? ' <span class="badge">🎨 от темы</span>' : ''}</b><div>${icons}</div></button>`;
-    }).join('');
+    }).join(''));
     $('#customLvlPane').style.display = S.levelStyle === 'custom' ? '' : 'none';
-    $('#lvlCustom').innerHTML = Array.from({ length: 10 }, (_, i) => {
+    FZ.setHTML($('#lvlCustom'), Array.from({ length: 10 }, (_, i) => {
       const l = i + 1;
       return `<label class="lvl-slot">${FZ.levelSvg(l, 'ring', 40, custom)}<input type="file" accept="image/*" data-lvl="${l}"><span>${l}</span>${custom[l] ? `<button type="button" data-del="${l}">×</button>` : ''}</label>`;
-    }).join('');
+    }).join(''));
     const tp = $('#tpLvl');
-    if (tp) tp.innerHTML = FZ.levelSvg(8, S.levelStyle, 22, S.levelStyle === 'custom' ? custom : null);
+    if (tp) FZ.setHTML(tp, FZ.levelSvg(8, S.levelStyle, 22, S.levelStyle === 'custom' ? custom : null));
     renderExtLevels(custom);
   }
   /* превью шкалы 10–20 с порогами Elo под выбранный шаг */
@@ -497,11 +497,11 @@
     FZ.S = S; // FZ.band() читает шаг из настроек
     const style = S.levelStyle === 'custom' ? 'ring' : S.levelStyle;
     box.classList.toggle('off', S.extLevels === false);
-    box.innerHTML = Array.from({ length: 11 }, (_, i) => {
+    FZ.setHTML(box, Array.from({ length: 11 }, (_, i) => {
       const l = 10 + i;
       const [, min, max] = FZ.band(l);
       return `<div>${FZ.levelSvg(l, style, 36, S.levelStyle === 'custom' ? custom : null)}<b>${l}</b><span>${min}${max === Infinity ? '+' : '–' + max}</span></div>`;
-    }).join('');
+    }).join(''));
   }
   $('#lvlStyles').onclick = (e) => {
     const b = e.target.closest('[data-style]');
@@ -550,10 +550,10 @@
     return order;
   }
   function renderVeto() {
-    $('#vetoList').innerHTML = vetoOrder()
+    FZ.setHTML($('#vetoList'), vetoOrder()
       .map((id, i) => `<li draggable="true" data-id="${id}"><span class="grip">⋮⋮</span><b>${i + 1}.</b> ${FZ.esc(FZ.mapName(id))}
         <span class="arrows"><button type="button" data-mv="-1">▲</button><button type="button" data-mv="1">▼</button></span></li>`)
-      .join('');
+      .join(''));
   }
   $('#vetoList').onclick = (e) => {
     const b = e.target.closest('[data-mv]');
@@ -616,7 +616,7 @@
     for (const el of $$('[data-combo]')) { const c = COMBOS[el.dataset.combo]; if (c && document.activeElement !== el) el.value = c.get(); }
     applyWhen();
     const who = $('#who');
-    who.innerHTML = S.myNickname ? `<i></i>${FZ.esc(S.myNickname)}` : '<i class="off"></i>открой faceit.com';
+    FZ.setHTML(who, S.myNickname ? `<i></i>${FZ.esc(S.myNickname)}` : '<i class="off"></i>открой faceit.com');
     who.classList.toggle('off', !S.myNickname);
     applyVars();
     document.documentElement.classList.toggle('fz-has-bg', !!S.bgEnabled);
@@ -627,9 +627,9 @@
       inp.value = S.theme[inp.dataset.color];
       inp.parentElement.querySelector('code').textContent = S.theme[inp.dataset.color];
     }
-    $('#swatches').innerHTML = (S.themeSwatches || []).length
+    FZ.setHTML($('#swatches'), (S.themeSwatches || []).length
       ? S.themeSwatches.map((c) => `<button type="button" data-sw="${c}" style="background:${c}" title="${c}"></button>`).join('')
-      : '<span class="hint">Загрузи фон или картинку — тут появятся её цвета</span>';
+      : '<span class="hint">Загрузи фон или картинку — тут появятся её цвета</span>');
     renderLevels((await FZ.getMedia('lvl')) || {});
     renderVeto();
     renderMediaPrev();
