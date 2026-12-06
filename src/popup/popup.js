@@ -13,6 +13,17 @@
     el.checked = !!S[el.dataset.key];
     el.addEventListener('change', () => FZ.saveSettings({ [el.dataset.key]: el.checked }));
   }
+  const master = document.getElementById('master');
+  const opts = document.getElementById('opts');
+  const paint = (on) => { opts.classList.toggle('off', !on); master.nextElementSibling.nextElementSibling.firstChild.textContent = on ? 'Elovate включён' : 'Elovate выключен'; };
+  const { fzOff } = await FZ.ext.storage.local.get('fzOff');
+  master.checked = !fzOff;
+  paint(master.checked);
+  master.addEventListener('change', () => {
+    paint(master.checked);
+    if (master.checked) FZ.ext.storage.local.remove('fzOff');
+    else FZ.ext.storage.local.set({ fzOff: true });
+  });
   document.getElementById('open').onclick = () => {
     FZ.ext.runtime.openOptionsPage();
     window.close();
