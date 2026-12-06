@@ -519,7 +519,7 @@
     FZ.bus.addEventListener('settings', (e) => {
       const { prev, S } = e.detail;
       const keys = ['apiKey', 'myNickname', 'statsEnabled', 'statsView', 'showShared', 'recentMatches', 'profileStats', 'historyDepth',
-        'levelStyle', 'levelIconsEnabled', 'showEloGain', 'inlineBadges', 'smurfDetector', 'vetoMode', 'hideNativeStats', 'tidyProfile'];
+        'levelStyle', 'levelIconsEnabled', 'showEloGain', 'inlineBadges', 'smurfDetector', 'vetoMode', 'hideNativeStats', 'tidyProfile', 'vetoEnabled', 'vetoHideDropped'];
       if (keys.some((k) => prev[k] !== S[k])) {
         FZ.clearPlayerCache();
         FZ.remount();

@@ -688,3 +688,4 @@ html.fz-glass .fz-ps:not(.fz-ps-drawer) { background-image: linear-gradient(rgba
   100% { box-shadow: 0 0 0 16px rgba(var(--fz-accent-rgb), 0), 0 0 8px rgba(var(--fz-accent-rgb), 1); } }
 @keyframes fz-mmq-glow { 50% { border-color: rgba(var(--fz-accent-rgb), .8); box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 6px 36px rgba(var(--fz-accent-rgb), .4); } }
 @media (prefers-reduced-motion: reduce) { .fz-mmq, .fz-mmq::before, .fz-mmq::after { animation: none; } }
+.fz-veto-gone { display: none !important; }

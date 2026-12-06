@@ -20,6 +20,19 @@
     el = null;
   }
 
+  // Elo сразу после матча: внутренний API с самой страницы (тот же origin), запасной путь — через фон
+  async function liveElo(nick) {
+    const url = 'https://www.faceit.com/api/users/v1/nicknames/' + encodeURIComponent(nick);
+    try {
+      const f = (globalThis.content && globalThis.content.fetch) || fetch;
+      const r = await f(url, { credentials: 'omit', headers: { Accept: 'application/json' } });
+      const j = r.ok ? await r.json() : null;
+      const elo = j && j.payload && j.payload.games && j.payload.games.cs2 && j.payload.games.cs2.faceit_elo;
+      if (elo) return { elo };
+    } catch (e) { /* пробуем через фон */ }
+    return ext.runtime.sendMessage({ type: 'liveElo', nick }).catch(() => null);
+  }
+
   async function poll() {
     const S = FZ.S;
     if (!S || !FZ.hasKey() || !S.myNickname || (!S.sessionWidget && !S.matchRecap)) return remove();
@@ -33,7 +46,7 @@
       const [prof, st, live] = await Promise.all([
         FZ.api(`/players/${meId}`, true),
         FZ.api(`/players/${meId}/games/cs2/stats?limit=40`, true),
-        ext.runtime.sendMessage({ type: 'liveElo', nick: S.myNickname }).catch(() => null),
+        liveElo(S.myNickname),
       ]);
       const g = (prof.games && prof.games.cs2) || {};
       const elo = (live && live.elo) || g.faceit_elo || null;

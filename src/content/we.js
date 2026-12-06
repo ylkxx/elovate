@@ -345,7 +345,8 @@
             code + '\n;return { update: typeof update === "function" ? update : null, init: typeof init === "function" ? init : null, aup: typeof applyUserProperties === "function" ? applyUserProperties : null };');
           const inst = f(engine, shared, ls, input, Lr.stub, scene, () => props(it.props, d.user), Vec2, Vec3, WEMath, {}, {}, quiet);
           let cur = conv(it.prop, it.value);
-          if (inst.init) { const r = inst.init(cur); if (r !== undefined) cur = conv(it.prop, r); }
+          // скрипт может не вернуть значение, а присвоить thisLayer.visible = false — берём его
+          if (inst.init) { Lr.base[it.prop] = cur; const r = inst.init(cur); cur = conv(it.prop, r !== undefined ? r : Lr.base[it.prop]); }
           items.push({ id: it.id, prop: it.prop, inst, cur, sent: undefined, err: 0, L: Lr });
         } catch (err) { /* сломанный скрипт — значение остаётся статичным */ }
       }
@@ -355,10 +356,13 @@
         const now = performance.now();
         frametime = Math.min(0.5, (now - lastT) / 1000); runtime += frametime; lastT = now;
         for (const s of items) {
-          if (s.err > 5 || !s.inst.update) continue;
+          if (s.err > 5) continue;
           try {
-            const r = s.inst.update(s.prop === 'text' ? s.cur : (s.cur && s.cur.copy ? s.cur.copy() : s.cur));
-            if (r !== undefined) s.cur = conv(s.prop, r);
+            if (s.inst.update) {
+              s.L.base[s.prop] = s.cur;
+              const r = s.inst.update(s.prop === 'text' ? s.cur : (s.cur && s.cur.copy ? s.cur.copy() : s.cur));
+              s.cur = conv(s.prop, r !== undefined ? r : s.L.base[s.prop]);
+            }
             s.L.base[s.prop] = s.cur;
             const v = ser(s.cur);
             const key = JSON.stringify(v);
@@ -1719,9 +1723,12 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
         x.clearRect(0, 0, Wc, Hc);
         x.fillStyle = '#fff';
         x.textBaseline = 'alphabetic';
-        const fpx = Math.max(1, T.pt * 4 * T.k); // кегль WE ≈ 4 px на пункт (по размерам текстовых слоёв)
+        let fpx = Math.max(1, T.pt * 4 * T.k); // кегль WE ≈ 4 px на пункт (по размерам текстовых слоёв)
         x.font = `${fpx}px ${T.family}`;
         const lines = String(str == null ? '' : str).replace(/\0/g, '').split(/\r?\n/);
+        // WE рисует текст за рамкой слоя, у нас холст фиксирован — не обрезаем, а ужимаем
+        const room = Wc - 2 * T.pad * T.k, widest = Math.max(...lines.map((ln) => x.measureText(ln).width));
+        if (room > 0 && widest > room) { fpx *= room / widest; x.font = `${fpx}px ${T.family}`; }
         const m = x.measureText('Hg');
         const asc = m.fontBoundingBoxAscent || fpx * 0.8, desc = m.fontBoundingBoxDescent || fpx * 0.2, lh = asc + desc;
         const pad = T.pad * T.k, total = lines.length * lh;
@@ -1875,7 +1882,18 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
         for (const kk of Object.keys(P)) if (P[kk] && P[kk].value !== undefined) user[kk] = P[kk].value;
         const byObj = new Map(scene.objects.filter((o) => o && o.id != null).map((o) => [o.id, o]));
         try {
+          // видимость наследуется: скрытый родитель («Mover» плеера) прячет всех детей
+          const hidSelf = new Map();
+          const hidEff = (id) => { for (let o = byObj.get(id), d = 0; o && d < 16; o = byObj.get(o.parent), d++) if (hidSelf.get(o.id)) return true; return false; };
+          const kids = new Map();
+          for (const o of byObj.values()) if (o.parent != null) { if (!kids.has(o.parent)) kids.set(o.parent, []); kids.get(o.parent).push(o.id); }
+          const applyVis = (id, d = 0) => {
+            const x = itemById.get(id);
+            if (x && !x.refOnly) x.hidden = hidEff(id);
+            if (d < 16) for (const k of kids.get(id) || []) applyVis(k, d + 1);
+          };
           runner = scriptRunner(scriptList, user, W || 1920, H || 1080, (id, prop, v) => {
+            if (prop === 'visible') { hidSelf.set(id, !v); applyVis(id); return; }
             const it = itemById.get(id);
             if (!it) return;
             const top = !(byObj.get(id) || {}).parent;
@@ -1885,7 +1903,6 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
               else if (prop === 'origin' && Array.isArray(v) && top) it.origin = [v[0], v[1]];
               else if (prop === 'scale' && Array.isArray(v) && top) it.scale = [v[0], v[1]];
               else if (prop === 'alpha' && typeof v === 'number') it.alpha = v * it.fx.alpha;
-              else if (prop === 'visible' && !it.refOnly) it.hidden = !v;
             } catch (e) { /* noop */ }
           });
         } catch (e) { runner = null; }

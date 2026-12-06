@@ -23,7 +23,7 @@
       this.alive = true;
       this.anchored = false;
       this.matchId = m[1];
-      if (S.vetoEnabled) FZ.veto.start();
+      if (S.vetoEnabled || S.vetoHideDropped) FZ.veto.start();
       if (!S.statsEnabled) return;
       if (S.statsView === 'panel') this.openDrawer();
       await this.load();

@@ -54,18 +54,45 @@
     return null;
   }
 
-  /* Запасной вариант: сама карточка карты — кликабельная кнопка, а рядом есть текст про бан */
-  function cardFallback(el) {
-    const c = el.closest('button,[role="button"]');
-    if (!c || isDisabled(c) || countMaps(c) !== 1) return null;
-    let list = c.parentElement;
-    for (let i = 0; i < 6 && list; i++) {
-      if (countMaps(list) >= 3) break;
-      list = list.parentElement;
+  /* Вето FACEIT: карта — это сама плитка (div tabindex=0, cursor:pointer), без кнопки «Ban».
+     Выбывшие карты — grayscale. Ход наш, если над списком написано «Твоя очередь…». */
+  const TURN_RE = /твоя очередь|ваша очередь|your turn/i;
+  const grey = (n) => [n, ...n.querySelectorAll('img, [class*="Image"]')].some((x) => /grayscale\(1\)|grayscale\(100%\)/.test(getComputedStyle(x).filter));
+  function tileOf(el) {
+    let node = el, top = null;
+    for (let i = 0; i < 7 && node && node !== document.body; i++) {
+      if (countMaps(node) > 1) break;
+      top = node;
+      node = node.parentElement;
     }
-    const region = list && list.parentElement;
-    if (!region || !BAN_HINT_RE.test(region.textContent || '')) return null;
-    return { btn: c, card: c };
+    return top;
+  }
+  function cardFallback(el) {
+    const tile = tileOf(el);
+    if (!tile || grey(tile)) return null;
+    let c = null;
+    for (let n = el; n && n !== tile.parentElement; n = n.parentElement) {
+      if (n.matches('button,[role="button"],[tabindex="0"]') || getComputedStyle(n).cursor === 'pointer') c = n;
+    }
+    if (!c || isDisabled(c)) return null;
+    let up = tile.parentElement;
+    for (let i = 0; i < 10 && up && up !== document.body; i++, up = up.parentElement) {
+      if (TURN_RE.test((up.textContent || '').slice(0, 3000))) return { btn: c, card: tile };
+    }
+    return null;
+  }
+
+  /* Опция: выбывшие карты убираем из списка */
+  const gone = new Set();
+  function hideDropped(on) {
+    if (!on) { for (const n of gone) n.classList.remove('fz-veto-gone'); gone.clear(); return; }
+    const scope = document.querySelector('main') || document.body;
+    for (const [, els] of mapNodes(scope)) {
+      for (const el of els) {
+        const tile = tileOf(el);
+        if (tile && !gone.has(tile) && grey(tile)) { tile.classList.add('fz-veto-gone'); gone.add(tile); }
+      }
+    }
   }
 
   function available() {
@@ -117,6 +144,7 @@
 
   function tick() {
     const S = FZ.S;
+    try { hideDropped(!!(S && S.vetoHideDropped)); } catch (e) { /* noop */ }
     if (!S || !S.vetoEnabled) return clearMarks();
     let av;
     try { av = available(); } catch (e) { return; }
@@ -151,6 +179,7 @@
       timer = null;
       turnKey = clickedKey = '';
       clearMarks();
+      hideDropped(false);
     },
   };
 })();
