@@ -173,15 +173,39 @@
     }
     return out;
   };
+  /* Мастер-выключатель (попап): ключ fzOff лежит отдельно от настроек, сами настройки не трогаем.
+     На странице FACEIT при выключенном расширении getSettings не отвечает никогда — ни один модуль
+     не стартует. Переключили — вкладка перезагружается и встаёт в нужное состояние. */
+  const inPage = /^https?:$/.test(location.protocol);
   FZ.getSettings = async () => {
-    const { settings } = await ext.storage.local.get('settings');
+    const { settings, fzOff } = await ext.storage.local.get(['settings', 'fzOff']);
+    if (fzOff && inPage) {
+      if (FZ.htmlClass) FZ.htmlClass('fz-opaque', false);
+      return new Promise(() => {});
+    }
     return FZ.merge(FZ.DEFAULTS, settings || {});
   };
+  if (inPage && ext.storage && ext.storage.onChanged) {
+    ext.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.fzOff) location.reload(); });
+  }
   FZ.saveSettings = async (patch) => {
     const cur = await FZ.getSettings();
     const next = FZ.merge(cur, patch);
     await ext.storage.local.set({ settings: next });
     return next;
+  };
+  /* Разметка без innerHTML (так советует AMO): парсим в отдельный документ и переносим узлы.
+     <template> не теряет <option>/<tr>; в SVG парсим внутри <svg>, иначе <image> станет <img>. */
+  const parser = typeof DOMParser === 'function' ? new DOMParser() : null;
+  FZ.frag = (html, svg) => {
+    const doc = parser.parseFromString(svg ? `<svg xmlns="http://www.w3.org/2000/svg">${html}</svg>` : `<template>${html}</template>`, 'text/html');
+    const src = svg ? doc.body.firstElementChild : doc.querySelector('template').content;
+    const f = document.createDocumentFragment();
+    while (src.firstChild) f.appendChild(src.firstChild);
+    return f;
+  };
+  FZ.setHTML = (el, html) => {
+    if (el) el.replaceChildren(FZ.frag(html == null ? '' : String(html), el.namespaceURI === 'http://www.w3.org/2000/svg'));
   };
   FZ.getMedia = async (key) => (await ext.storage.local.get('media:' + key))['media:' + key] || null;
   FZ.setMedia = (key, val) =>
