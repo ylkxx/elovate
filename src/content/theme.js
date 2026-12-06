@@ -708,10 +708,10 @@
     } else if (mode === 'svg') {
       // одна картинка внутри svg FACEIT: их CSS-классы (fill/stroke) её не перекрашивают
       el.setAttribute('viewBox', '0 0 32 32');
-      el.innerHTML = `<image data-fz-lvl="${rec.lvl}" href="${iconSrc(rec.lvl, 64).replace(/"/g, '&quot;')}" x="0" y="0" width="32" height="32"/>`;
+      FZ.setHTML(el, `<image data-fz-lvl="${rec.lvl}" href="${iconSrc(rec.lvl, 64).replace(/"/g, '&quot;')}" x="0" y="0" width="32" height="32"/>`);
     } else {
       el.classList.add('fz-lvl-host');
-      rec.span.innerHTML = FZ.lvl(rec.lvl, rec.size);
+      FZ.setHTML(rec.span, FZ.lvl(rec.lvl, rec.size));
       if (rec.span.parentElement !== el) el.appendChild(rec.span);
     }
   }
@@ -745,7 +745,7 @@
       }
     } else if (mode === 'svg') {
       if (el.querySelector(':scope > image[data-fz-lvl]')) {
-        el.innerHTML = orig.html;
+        FZ.setHTML(el, orig.html);
         if (orig.viewBox) el.setAttribute('viewBox', orig.viewBox);
         else el.removeAttribute('viewBox');
       }

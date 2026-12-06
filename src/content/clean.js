@@ -173,10 +173,10 @@
       menu.setAttribute('role', 'menu');
       document.body.appendChild(menu);
     }
-    menu.innerHTML = qs.length
+    FZ.setHTML(menu, qs.length
       ? qs.map((q, i) => `<button type="button" class="fz-mode-item" role="menuitemradio" aria-checked="${q.checked}" data-i="${i}" ${q.disabled ? 'disabled title="Сейчас недоступно (лидер группы, премиум или токены)"' : ''}>
           <span class="fz-mode-ic">${q.icon}</span><span>${FZ.esc ? FZ.esc(q.name) : q.name}</span><span class="fz-mode-ck">${CHECK_SVG}</span></button>`).join('')
-      : '<div class="fz-mode-empty">Загружаю режимы…</div>';
+      : '<div class="fz-mode-empty">Загружаю режимы…</div>');
     menu.onclick = (e) => {
       const it = e.target.closest('.fz-mode-item');
       if (!it || it.disabled) return;
@@ -217,7 +217,7 @@
       btn.className = 'fz-root fz-mode-btn';
       btn.setAttribute('aria-haspopup', 'menu');
       btn.setAttribute('aria-expanded', 'false');
-      btn.innerHTML = CARET_SVG;
+      FZ.setHTML(btn, CARET_SVG);
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -255,7 +255,7 @@
     btn = document.createElement('button');
     btn.id = 'fz-nav-toggle';
     btn.type = 'button';
-    btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    FZ.setHTML(btn, '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
     btn.addEventListener('click', async (e) => {
       e.preventDefault();
       e.stopPropagation();

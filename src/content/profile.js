@@ -82,7 +82,7 @@
     },
     setContent(html) {
       if (this.drawer) this.drawer.setBody(html);
-      if (this.block) this.block.querySelector('.fz-ps-body').innerHTML = html;
+      if (this.block) FZ.setHTML(this.block.querySelector('.fz-ps-body'), html);
     },
 
     async load() {
@@ -111,8 +111,8 @@
       if (this.drawer) this.drawer.setBody(`<div class="fz-ps fz-ps-drawer">${this.heroHtml(p)}<div class="fz-ps-seg" data-seg>${this.segHtml()}</div>${this.statsHtml(p)}${shared}</div>`);
       if (this.block) {
         this.block.querySelector('[data-sub]').textContent = this.subText(p);
-        this.block.querySelector('[data-seg]').innerHTML = this.segHtml();
-        this.block.querySelector('.fz-ps-body').innerHTML = this.statsHtml(p) + shared;
+        FZ.setHTML(this.block.querySelector('[data-seg]'), this.segHtml());
+        FZ.setHTML(this.block.querySelector('.fz-ps-body'), this.statsHtml(p) + shared);
       }
     },
 
@@ -272,7 +272,7 @@
           ${days != null ? `<div class="fz-side-act"><div class="fz-side-kv"><span>Активность</span><b>${days} ${word(days, 'день', 'дня', 'дней')} из ${total}${played != null ? `<em>·</em>${played} ${word(played, 'матч', 'матча', 'матчей')}` : ''}</b></div><i class="fz-side-bar"><i style="width:${Math.round((days / Math.max(1, total)) * 100)}%"></i></i></div>` : ''}`;
         if (!card) { card = document.createElement('div'); card.className = 'fz-root fz-side'; }
         card.dataset.sig = sig;
-        card.innerHTML = html;
+        FZ.setHTML(card, html);
         if (card.parentElement !== oc) oc.insertBefore(card, oc.firstChild);
       }
       for (const c of [about, hist, act, guest]) if (c) c.classList.add('fz-native-hidden');
@@ -400,8 +400,8 @@
       const root = this.root();
       if (!root || !this.player) return;
       const main = root.querySelector('.fz-ps-main');
-      if (main) main.outerHTML = this.statsHtml(this.player);
-      for (const seg of document.querySelectorAll('.fz-ps-seg[data-seg]')) seg.innerHTML = this.segHtml();
+      if (main) main.replaceWith(FZ.h(this.statsHtml(this.player)));
+      for (const seg of document.querySelectorAll('.fz-ps-seg[data-seg]')) FZ.setHTML(seg, this.segHtml());
     },
     async loadParties(p) {
       const ids = (p.rows || []).map((r) => r.id).filter(Boolean);
@@ -420,7 +420,7 @@
       const slot = () => this.root() && this.root().querySelector('.fz-shared');
       const set = (html) => {
         const s = slot();
-        if (s) s.innerHTML = html;
+        if (s) FZ.setHTML(s, html);
       };
       const myNick = (FZ.S.myNickname || '').trim();
       if (!myNick) {
@@ -564,8 +564,8 @@
           const s = x.player_stats || {};
           return `<span><b>${FZ.esc(label)}</b> ${s.Kills}/${s.Deaths}/${s.Assists} · K/D <span class="${FZ.kdClass(+s['K/D Ratio'])}">${FZ.esc(s['K/D Ratio'])}</span> · ADR ${FZ.esc(s.ADR || '—')} · HS ${FZ.esc(s['Headshots %'] || '—')}%</span>`;
         };
-        det.innerHTML = `${line(this.me && this.me.player_id, 'Вы')}${line(this.player.id, this.player.nickname)}
-          ${round ? `<span class="fz-muted">${FZ.esc(FZ.mapName(FZ.normMap(round.round_stats && round.round_stats.Map)))} · ${FZ.esc(round.round_stats && round.round_stats.Score)}</span>` : ''}`;
+        FZ.setHTML(det, `${line(this.me && this.me.player_id, 'Вы')}${line(this.player.id, this.player.nickname)}
+          ${round ? `<span class="fz-muted">${FZ.esc(FZ.mapName(FZ.normMap(round.round_stats && round.round_stats.Map)))} · ${FZ.esc(round.round_stats && round.round_stats.Score)}</span>` : ''}`);
       } catch (err) {
         det.textContent = 'Нет данных по матчу';
       }

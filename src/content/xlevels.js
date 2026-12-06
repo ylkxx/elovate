@@ -39,8 +39,8 @@
       bar.className = 'fz-root fz-xp';
     }
     bar.dataset.key = key;
-    bar.innerHTML = `<div class="fz-xp-track"><i style="width:${pct.toFixed(1)}%;background:linear-gradient(90deg, ${c1}, ${c2})"></i></div>
-      <div class="fz-xp-labels"><span>${fmt(band[1])}</span><span class="fz-xp-mid">${next ? `+${fmt(next.need)} до ${next.level}` : 'Максимальный уровень'}</span><span>${fmt(band[2])}</span></div>`;
+    FZ.setHTML(bar, `<div class="fz-xp-track"><i style="width:${pct.toFixed(1)}%;background:linear-gradient(90deg, ${c1}, ${c2})"></i></div>
+      <div class="fz-xp-labels"><span>${fmt(band[1])}</span><span class="fz-xp-mid">${next ? `+${fmt(next.need)} до ${next.level}` : 'Максимальный уровень'}</span><span>${fmt(band[2])}</span></div>`);
     if (bar.parentElement !== host) host.appendChild(bar);
   }
 
@@ -112,7 +112,7 @@
         span.dataset.lvl = lvl;
         // в шапке размер задаёт CSS (он меняется с режимом Zero), в остальных местах — как у оригинала
         if (!span.parentElement.matches('[class*="widgetContainer"]')) span.style.width = span.style.height = size + 'px';
-        span.innerHTML = FZ.lvl(lvl, size);
+        FZ.setHTML(span, FZ.lvl(lvl, size));
         span.title = `Уровень ${lvl} (Elovate) · ${elo} Elo`;
       }
       svg.classList.add('fz-xl-hide');

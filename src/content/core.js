@@ -44,9 +44,7 @@
     return (/^[a-z]{2}(-[a-z]{2})?$/i.test(seg) ? '/' + seg : '') + path;
   };
   FZ.h = (html) => {
-    const t = document.createElement('template');
-    t.innerHTML = html.trim();
-    return t.content.firstElementChild;
+    return FZ.frag(html.trim()).firstElementChild;
   };
 
   FZ.toast = (text, ms = 2600) => {
@@ -94,7 +92,7 @@
       body,
       onRefresh(fn) { root.querySelector('[data-act=refresh]').onclick = fn; },
       setSub(s) { root.querySelector('.fz-drawer-sub').textContent = s; },
-      setBody(html) { body.innerHTML = html; },
+      setBody(html) { FZ.setHTML(body, html); },
       destroy() { root.remove(); },
     };
   };
