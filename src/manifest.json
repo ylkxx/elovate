@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Elovate — статистика и стиль для FACEIT",
-  "version": "3.3.10",
+  "version": "3.3.11",
   "description": "Статистика игроков прямо в матчруме FACEIT, Elo ± за матч, пати, матчи с/против игрока, автобан карт и автоконнект, анимированные фоны, темы по цветам картинки и свои иконки уровней.",
   "browser_specific_settings": {
     "gecko": {
@@ -13,6 +13,9 @@
         ]
       },
       "update_url": "https://raw.githubusercontent.com/ylkxx/elovate/main/updates.json"
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
     }
   },
   "icons": {
