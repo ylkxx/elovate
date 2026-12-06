@@ -321,11 +321,13 @@
   }
 
   // «Поиск матча» — свой вид: радар с пульсацией вместо синей плашки
-  const SEARCH_RE = /^(поиск матча|ищем матч|searching|finding match|in queue)/i;
+  // «Поиск матча…», «Ищем суперматч», «Шукаємо матч», «Searching for match» …
+  const SEARCH_RE = /^((поиск|ищем|ищу|шукаємо|пошук|searching|finding|looking for)[^\n]{0,24}(матч|match)|in queue)/i;
   function searchPill() {
     const old = document.querySelector('.fz-mmq');
     if (old && old.isConnected && SEARCH_RE.test((old.textContent || '').trim())) return;
     if (old) old.classList.remove('fz-mmq');
+    document.querySelectorAll('.fz-mmq-x').forEach((n) => n.classList.remove('fz-mmq-x'));
     if (!S || S.searchFx === false) return;
     const scope = document.querySelector('#main-layout-content, main') || document.body;
     const w = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
@@ -338,7 +340,14 @@
         const cs = getComputedStyle(el), r = el.getBoundingClientRect();
         if (r.height > 90 || r.width > 520) break;
         const filled = cs.backgroundImage !== 'none' || !/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(cs.backgroundColor);
-        if (filled) { el.classList.add('fz-mmq'); return; }
+        if (filled) {
+          el.classList.add('fz-mmq');
+          // соседняя кнопка отмены (красный квадрат справа) — в тот же тёмный стиль
+          const sib = el.nextElementSibling, sr = sib && sib.getBoundingClientRect();
+          document.querySelectorAll('.fz-mmq-x').forEach((n) => n !== sib && n.classList.remove('fz-mmq-x'));
+          if (sib && sr.width < 90 && Math.abs(sr.height - r.height) < 12) sib.classList.add('fz-mmq-x');
+          return;
+        }
       }
     }
   }
