@@ -24,6 +24,9 @@
      WEB-ОБОИ
      ==================================================================================== */
 
+  // Сборка для AMO (tools/build_amo.py) вырезает блок ниже: без исполнения чужого кода подпись выдаётся автоматически.
+  const AMO_LITE = /*amo-lite*/false;
+  /* amo-strip:start */
   /* Работает ВНУТРИ sandbox-iframe (функция превращается в текст). Ничего снаружи не видит. */
   function BOOT(TAG, TOKEN) {
     const _st = window.setTimeout.bind(window);
@@ -381,7 +384,10 @@
     send({ t: 'ready' });
   }
 
+  /* amo-strip:end */
+
   function scriptRunner(list, user, w, h, onValue) {
+    if (AMO_LITE) return null; // скрипты обоев — только в полной версии
     const token = Math.random().toString(36).slice(2);
     const f = document.createElement('iframe');
     f.setAttribute('sandbox', 'allow-scripts');
@@ -404,6 +410,7 @@
   }
 
   function webWallpaper(we, ctl) {
+    if (AMO_LITE) { setTimeout(() => ctl.fail && ctl.fail(new Error('веб-обои работают только в полной версии Elovate')), 0); return { el: document.createElement('div'), setPaused() {}, mouse() {}, destroy() {} }; }
     const token = Math.random().toString(36).slice(2);
     const f = document.createElement('iframe');
     f.className = 'fz-we-frame';
@@ -1905,6 +1912,10 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
               else if (prop === 'alpha' && typeof v === 'number') it.alpha = v * it.fx.alpha;
             } catch (e) { /* noop */ }
           });
+          // скрипты не запустились (облегчённая сборка): слои, видимость которых решал скрипт, прячем —
+          // чаще всего это виджеты плеера/медиа, без скрипта они вылезают белыми прямоугольниками
+          // то же для текстов со скриптом (часы, дата): застывшее «12:34» хуже, чем ничего
+          if (!runner) for (const it2 of scriptList.items) if (it2.prop === 'visible' || it2.prop === 'text') { hidSelf.set(it2.id, true); applyVis(it2.id); }
         } catch (e) { runner = null; }
       }
       if (!items.length) throw new Error('в сцене нечего рисовать');
