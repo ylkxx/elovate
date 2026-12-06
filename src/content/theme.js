@@ -432,6 +432,25 @@
     touched.add(el);
   }
 
+  /* Элемент получил «стекло», пока был маленьким (страница ещё не разложилась), а потом
+     вырос на весь экран — тогда стекло мутит всё. Снимаем и перекрашиваем заново. */
+  setInterval(() => {
+    for (const el of touched) {
+      if (!el.__fzGlass) continue;
+      if (!el.isConnected) { touched.delete(el); continue; }
+      const r = el.getBoundingClientRect();
+      if (r.width * r.height <= innerWidth * innerHeight * 0.4) continue;
+      const o = el.__fzOrig || {};
+      for (const p of Object.keys(o)) {
+        if (o[p][0]) el.style.setProperty(p, o[p][0], o[p][1]);
+        else el.style.removeProperty(p);
+      }
+      el.__fzOrig = null; el.__fzGlass = false; el.__fzGen = -1;
+      touched.delete(el);
+      queue([el]);
+    }
+  }, 1500);
+
   function revertAll() {
     for (const el of touched) {
       const o = el.__fzOrig || {};
@@ -844,6 +863,7 @@
         }
         setP(el, 'background-color', surfaceFor(FZ.lum(bg), big));
         if (S.bgEnabled && !big && S.glassBlur > 0) {
+          el.__fzGlass = true;
           if (FZ.hasHtmlClass('fz-glass')) {
             const col = surfaceFor(FZ.lum(bg), false);
             setP(el, 'background-image', `linear-gradient(${col}, ${col}), var(--fz-glass-img)`);

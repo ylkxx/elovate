@@ -630,10 +630,13 @@ html.fz-glass .fz-ps:not(.fz-ps-drawer) { background-image: linear-gradient(rgba
 /* узкая колонка (боковая панель, маленький экран) */
 .fz-ps-drawer .fz-ps-kpis, .fz-ps-narrow .fz-ps-kpis { grid-template-columns: repeat(3, 1fr); }
 .fz-ps-drawer .fz-ps-row { grid-template-columns: 1fr; }
+.fz-ps-narrow .fz-ps-m { grid-template-columns: 24px minmax(60px, 1fr) 52px 44px 52px; }
+.fz-ps-narrow .fz-ps-m > span:nth-child(4), .fz-ps-narrow .fz-ps-m > span:nth-child(6), .fz-ps-narrow .fz-ps-m > span:nth-child(7) { display: none; }
 .fz-ps-drawer .fz-ps-m { grid-template-columns: 24px minmax(60px, 1fr) 52px 44px 52px; }
 .fz-ps-drawer .fz-ps-m > span:nth-child(4), .fz-ps-drawer .fz-ps-m > span:nth-child(6), .fz-ps-drawer .fz-ps-m > span:nth-child(7) { display: none; }
 @container (max-width: 760px) { .fz-ps-kpis { grid-template-columns: repeat(3, 1fr); } .fz-ps-row { grid-template-columns: 1fr; } }
-.fz-ps { container-type: inline-size; }
+/* container-type обнуляет «естественную» ширину: в колонке с align-items:center панель схлопывалась в столбик */
+.fz-ps { container-type: inline-size; width: 100%; box-sizing: border-box; align-self: stretch; min-width: 0; }
 @media (max-width: 1100px) {
   .fz-ps-head { grid-template-columns: 1fr auto; } .fz-ps-seg { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
   .fz-ps-m { grid-template-columns: 24px minmax(70px, 1fr) 56px 44px 40px 60px; } .fz-ps-m > span:nth-child(4), .fz-ps-m > span:nth-child(8) { display: none; }

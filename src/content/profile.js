@@ -158,7 +158,8 @@
       // 1) карточка «Season N»
       const seasons = pick(texts(/^(season|сезон)\s*\d+$/i).map(card));
       if (seasons) return seasons;
-      // 2) крупный заголовок с ником
+      // 2) крупный заголовок с ником — только если карточка сезона так и не появилась (узкая левая колонка)
+      if (Date.now() - (this.anchorSince || 0) < 6000) return null;
       const nickRe = new RegExp('^' + this.nick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i');
       return pick(texts(nickRe).filter((el) => parseFloat(getComputedStyle(el).fontSize) >= 18).map(card));
     },
@@ -291,11 +292,13 @@
       </section>`);
       this.block.addEventListener('click', (e) => this.onClick(e));
       const started = Date.now();
+      this.anchorSince = started;
       const sync = () => {
         if (!this.alive) return;
         const a = this.findAnchor();
         if (a) {
           if (a.nextElementSibling !== this.block) a.insertAdjacentElement('afterend', this.block);
+          this.block.classList.toggle('fz-ps-narrow', a.getBoundingClientRect().width < 600);
           this.placeEloChip(a);
           this.hideNative();
           this.tidySide();
