@@ -139,6 +139,7 @@
     vetoMode: 'list', // list | smart
     vetoAction: 'suggest', // suggest | auto
     vetoDelay: 3,
+    vetoHideDropped: false,
     vetoOrder: ['de_vertigo', 'de_overpass', 'de_train', 'de_anubis', 'de_ancient', 'de_nuke', 'de_inferno', 'de_dust2', 'de_mirage'],
     // доп.
     autoAccept: false,
