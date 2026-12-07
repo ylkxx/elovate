@@ -1,6 +1,7 @@
 (async () => {
   const FZ = globalThis.FZ;
   const S = await FZ.getSettings();
+  if (FZ.setLang) { FZ.setLang(S.lang); FZ.i18nWatch(document.body); }
   const t = S.themeEnabled ? S.theme : FZ.PRESET_THEMES.faceit;
   const st = document.body.style;
   st.setProperty('--a', t.accent);
