@@ -113,6 +113,11 @@ async function fetchParty(id) {
     const cnt = {};
     for (const x of ros) if (x.partyId) cnt[x.partyId] = (cnt[x.partyId] || 0) + 1;
     for (const x of ros) if (x.id) out[x.id] = x.partyId ? cnt[x.partyId] : 1;
+    // Elo каждого на начало матча — из него считаем «±Elo» по матчам в профиле
+    for (const x of ros) {
+      const e = parseInt(x.elo ?? x.faceitElo ?? x.faceit_elo ?? (x.gameElo || ''), 10);
+      if (x.id && Number.isFinite(e)) (out._elo || (out._elo = {}))[x.id] = e;
+    }
   }
   return out;
 }
@@ -132,8 +137,27 @@ async function parties(ids) {
   return res;
 }
 
+// Elo игрока на начало каждого из матчей (кэш общий с пати; старые записи без _elo дозапрашиваем)
+async function matchElo(ids, pid) {
+  const store = await partyStore();
+  const res = {};
+  let dirty = false;
+  await Promise.all((ids || []).slice(0, 40).map(async (id) => {
+    let v = store[id];
+    if (!v || !v._elo) {
+      v = await schedule(() => fetchParty(id)).catch(() => null);
+      if (v && Object.keys(v).length) { store[id] = v; dirty = true; }
+    }
+    if (v && v._elo && Number.isFinite(v._elo[pid])) res[id] = v._elo[pid];
+  }));
+  if (dirty) partySave();
+  return res;
+}
+
 function handle(msg) {
   switch (msg && msg.type) {
+    case 'matchElo':
+      return matchElo(msg.ids, msg.pid).then((elo) => ({ elo }), (e) => ({ elo: {}, error: String(e.message || e) }));
     case 'api':
       return apiGet(msg.path, !!msg.fresh).then(
         (data) => ({ data }),
@@ -155,6 +179,15 @@ function handle(msg) {
       ).then(() => true, () => false);
     case 'parties':
       return parties(msg.ids).then((data) => ({ data }), (e) => ({ error: String(e && e.message || e) }));
+    case 'eloHist': {
+      // Elo после каждого матча: внутренний stats API FACEIT (тот же, что у FACEIT Enhancer). Разница = соседние записи.
+      const path = '/stats/v1/stats/time/users/' + encodeURIComponent(msg.id || '') + '/games/cs2?page=0&size=' + Math.min(100, msg.size || 40);
+      const pick = (j) => (Array.isArray(j) ? j : (j && (j.payload || j.items)) || []);
+      const norm = (a) => a.map((x) => ({ id: x.matchId || x.match_id || (x._id && x._id.matchId) || '', elo: parseInt(x.elo, 10), ts: Number(x.date || x.created_at || 0) })).filter((x) => x.id);
+      const get = (u) => fetch(u, { credentials: 'include', headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))));
+      return get('https://api.faceit.com' + path).catch(() => get('https://www.faceit.com/api' + path))
+        .then((j) => ({ items: norm(pick(j)) }), (e) => ({ items: [], error: String(e.message || e) }));
+    }
     case 'liveElo':
       // Open API отдаёт Elo с задержкой в несколько минут; внутренний API — сразу после матча
       return fetch('https://www.faceit.com/api/users/v1/nicknames/' + encodeURIComponent(msg.nick || ''), { credentials: 'omit', headers: { Accept: 'application/json' } })
