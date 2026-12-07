@@ -120,7 +120,9 @@
     bgPauseBlur: true, // пауза, когда окно браузера не в фокусе (например, ты в игре)
     weFull: true, // обои Wallpaper Engine (сцены и веб) запускать целиком, а не превью
     weMouse: true, // обои реагируют на мышь (параллакс, интерактив)
-    weQuality: 'balance', // нагрузка сцен WE: max / balance / eco / min
+    weQuality: 'balance',
+    lang: 'auto', // язык интерфейса: auto | ru | uk | en
+    weUser: {}, // свои значения свойств обоев WE: { 'название': { ключ: значение, __clean: true } } // нагрузка сцен WE: max / balance / eco / min
     topFade: false, // родной баннер с затемнением сверху на «Играть» (перекрывает свой фон)
     // тема
     opaquePage: true, // непрозрачный фон страницы (против прозрачности Zen)
@@ -284,6 +286,6 @@
     if (d < 3600) return Math.max(1, Math.round(d / 60)) + ' мин назад';
     if (d < 86400) return Math.round(d / 3600) + ' ч назад';
     if (d < 86400 * 30) return Math.round(d / 86400) + ' дн назад';
-    return new Date(ts).toLocaleDateString('ru-RU');
+    return new Date(ts).toLocaleDateString(FZ.getLang ? { en: 'en-GB', uk: 'uk-UA' }[FZ.getLang()] || 'ru-RU' : 'ru-RU');
   };
 })();
