@@ -5,6 +5,8 @@
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
   let S = await FZ.getSettings();
+  // язык: переводим готовую страницу и всё, что дорисуется потом
+  if (FZ.setLang) { FZ.setLang(S.lang); document.title = FZ.t(document.title); FZ.i18nWatch(document.body); }
   FZ.activeTheme = () => (S.themeEnabled ? S.theme : FZ.PRESET_THEMES.faceit);
   let saveTimer = null;
   let pendingPatch = {};
@@ -160,7 +162,7 @@
         pendingPatch[k] = v;
         clearTimeout(saveTimer);
         saveTimer = setTimeout(() => { const p = pendingPatch; pendingPatch = {}; save(p); }, 250);
-      } else save({ [k]: v });
+      } else save({ [k]: v }).then(() => { if (k === 'lang') location.reload(); });
     });
   }
 
@@ -291,7 +293,10 @@
       if (!use && !pack) continue;
       const props = {};
       const gp = meta.general && meta.general.properties;
-      if (gp && typeof gp === 'object') for (const [k, v] of Object.entries(gp)) if (v && typeof v === 'object' && 'value' in v) props[k] = { value: v.value };
+      // всё, что нужно для своих переключателей: тип, подпись, порядок, диапазон, варианты, условие показа
+      if (gp && typeof gp === 'object') for (const [k, v] of Object.entries(gp)) if (v && typeof v === 'object' && 'value' in v) {
+        props[k] = { value: v.value, type: v.type, text: v.text, order: v.order, min: v.min, max: v.max, step: v.step, precision: v.precision, options: v.options, condition: v.condition };
+      }
       items.push({
         title: meta.title || dir.split('/').filter(Boolean).pop() || 'Обои',
         type: isVideo ? 'video' : isImage ? 'image' : type,
@@ -635,5 +640,127 @@
     renderMediaPrev();
     renderPreviewBg();
   }
+  render();
+})();
+
+
+/* ---------- Свойства текущих обоев Wallpaper Engine (часы, дата, слайдеры…) ----------
+   Значения храним в настройках weUser[название обоев] — сами обои (большие файлы) не перезаписываем. */
+(() => {
+  const FZ = globalThis.FZ;
+  const box = document.getElementById('weProps');
+  if (!box) return;
+  const body = document.getElementById('wePropsBody'), hint = document.getElementById('wePropsHint'), clean = document.getElementById('weClean');
+  const SKIP = /^(schemecolor|scheme_color)$/i; // цвет схемы WE для его меню — к картинке отношения не имеет
+  // подпись в WE — это HTML: цвета, <br>, а часто просто картинка-заголовок с диска автора (file:///C:/…).
+  // Картинку показать не можем — тогда «Без подписи», а не мусор из ключа (WE лепит его из того же HTML)
+  const label = (k, p) => {
+    const raw = String((p && p.text) || '');
+    let t = raw.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/[●◉•○◎]/g, '').replace(/\s+/g, ' ').trim();
+    if (/^ui_browse_properties/i.test(t)) t = '';
+    if (!t) t = /<img/i.test(raw) || k.length > 24 ? '' : k.replace(/[_-]+/g, ' ');
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
+  };
+  const kind = (p) => {
+    const t = String(p.type || '').toLowerCase();
+    if (t) return t;
+    if (p.text !== undefined && (p.value === '' || p.value == null)) return 'label'; // текст автора («поставь лайк», картинки) — не настройка
+    if (typeof p.value === 'boolean' || /^(true|false)$/i.test(String(p.value))) return 'bool';
+    if (typeof p.value === 'number') return 'slider';
+    if (typeof p.value === 'string' && /^\s*[\d.]+\s+[\d.]+\s+[\d.]+\s*$/.test(p.value)) return 'color';
+    return 'textinput';
+  };
+  const isOn = (v) => v === true || v === 1 || /^(true|1)$/i.test(String(v));
+  /* Условия показа из WE: «newproperty3.value», «hidemarketingwords.value==false», «a.value && b.value == 2».
+     Свой маленький разборщик — eval на странице расширения запрещён, да и не нужен. */
+  function cond(expr, get) {
+    const src = String(expr || '').trim();
+    if (!src) return true;
+    const toks = src.match(/\s*(===|!==|==|!=|<=|>=|&&|\|\||[!<>()]|'[^']*'|"[^"]*"|-?\d+(?:\.\d+)?|[A-Za-z_]\w*(?:\.value)?)/g);
+    if (!toks || toks.join('').replace(/\s+/g, '') !== src.replace(/\s+/g, '')) return true; // не разобрали — лучше показать
+    let i = 0;
+    const peek = () => (toks[i] || '').trim(), next = () => (toks[i++] || '').trim();
+    const atom = () => {
+      const t = next();
+      if (t === '(') { const v = or(); next(); return v; }
+      if (t === '!') return !truthy(atom());
+      if (/^['"]/.test(t)) return t.slice(1, -1);
+      if (/^-?\d/.test(t)) return +t;
+      if (t === 'true') return true;
+      if (t === 'false') return false;
+      const v = get(t.replace(/\.value$/, ''));
+      return /^(true|false)$/i.test(String(v)) ? /^true$/i.test(String(v)) : v;
+    };
+    const truthy = (v) => (typeof v === 'string' ? v !== '' && v !== '0' : !!v);
+    const eq = (a, b) => (typeof a === 'boolean' || typeof b === 'boolean' ? truthy(a) === truthy(b) : String(a) === String(b));
+    const cmp = () => {
+      let a = atom();
+      while (/^(===|!==|==|!=|<=|>=|<|>)$/.test(peek())) {
+        const op = next(), b = atom();
+        a = op === '==' || op === '===' ? eq(a, b) : op === '!=' || op === '!==' ? !eq(a, b) : op === '<' ? +a < +b : op === '>' ? +a > +b : op === '<=' ? +a <= +b : +a >= +b;
+      }
+      return a;
+    };
+    const and = () => { let a = cmp(); while (peek() === '&&') { next(); const b = cmp(); a = truthy(a) && truthy(b); } return a; };
+    const or = () => { let a = and(); while (peek() === '||') { next(); const b = and(); a = truthy(a) || truthy(b); } return a; };
+    try { return truthy(or()); } catch (e) { return true; }
+  }
+  const toHex = (v) => '#' + String(v).trim().split(/\s+/).slice(0, 3).map((x) => Math.round(Math.max(0, Math.min(1, +x > 1 ? +x / 255 : +x)) * 255).toString(16).padStart(2, '0')).join('');
+  const fromHex = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255).toFixed(4)).join(' ');
+  let title = '', props = null;
+
+  async function save(patch) {
+    const S = await FZ.getSettings();
+    const all = Object.assign({}, S.weUser || {});
+    all[title] = Object.assign({}, all[title] || {}, patch);
+    await FZ.saveSettings({ weUser: all });
+  }
+  async function render() {
+    const m = await FZ.getMedia('bg').catch(() => null);
+    const we = m && m.we;
+    if (!we || we.type !== 'scene') { box.hidden = true; return; }
+    const S = await FZ.getSettings();
+    title = we.title || 'Обои';
+    props = we.props || {};
+    const mine = (S.weUser && S.weUser[title]) || {};
+    box.hidden = false;
+    document.getElementById('wePropsTitle').textContent = `Настройки обоев · ${title}`;
+    clean.checked = !!mine.__clean;
+    const ord = (k) => { const o = Number(props[k].order); return Number.isFinite(o) ? o : 999; };
+    const keys = Object.keys(props).filter((k) => !SKIP.test(k)).sort((a, b) => ord(a) - ord(b));
+    const cur = (k) => (k in mine ? mine[k] : props[k] ? props[k].value : undefined);
+    const rows = [];
+    let blank = 0, group = null;
+    for (const k of keys) {
+      const p = props[k], t = kind(p), v = cur(k), id = 'wp-' + k.replace(/\W/g, '_');
+      if (!cond(p.condition, cur)) continue; // WE прячет пункт по условию — и мы тоже
+      if (t === 'label') continue;
+      if (t === 'group' || t === 'text') { group = label(k, p) ? `<div class="we-props-h">${FZ.esc(label(k, p))}</div>` : null; continue; }
+      if (group) { rows.push(group); group = null; } // заголовок — только если под ним что-то есть
+      if (!label(k, p)) p.text = `Без подписи ${++blank}`;
+      if (t === 'bool') rows.push(`<label class="set"><div><b>${FZ.esc(label(k, p))}</b></div><input type="checkbox" class="tg" data-wp="${FZ.esc(k)}" id="${id}" ${isOn(v) ? 'checked' : ''}></label>`);
+      else if (t === 'slider') {
+        const min = +(p.min ?? 0), max = +(p.max ?? (Math.abs(+p.value) > 1 ? Math.max(100, +p.value * 2) : 1)), step = +(p.step ?? (max - min > 10 ? 1 : 0.01));
+        rows.push(`<div class="set"><div><b>${FZ.esc(label(k, p))}</b><small><output id="${id}-o">${v}</output></small></div><input type="range" data-wp="${FZ.esc(k)}" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}" style="width:240px"></div>`);
+      } else if (t === 'combo' && Array.isArray(p.options)) {
+        rows.push(`<div class="set"><div><b>${FZ.esc(label(k, p))}</b></div><select data-wp="${FZ.esc(k)}" id="${id}">${p.options.map((o) => `<option value="${FZ.esc(String(o.value))}" ${String(o.value) === String(v) ? 'selected' : ''}>${FZ.esc(String(o.label ?? o.value).replace(/<[^>]*>/g, ''))}</option>`).join('')}</select></div>`);
+      } else if (t === 'color') rows.push(`<div class="set"><div><b>${FZ.esc(label(k, p))}</b></div><input type="color" data-wp="${FZ.esc(k)}" id="${id}" value="${toHex(v)}"></div>`);
+      else if (t === 'textinput' && label(k, p) && !/^Без подписи/.test(label(k, p))) rows.push(`<div class="set"><div><b>${FZ.esc(label(k, p))}</b></div><input type="text" data-wp="${FZ.esc(k)}" id="${id}" value="${FZ.esc(String(v ?? ''))}" style="width:220px"></div>`);
+    }
+    FZ.setHTML(body, rows.join(''));
+    const old = Object.values(props).some((p) => p.type === undefined && p.text === undefined);
+    hint.textContent = !keys.length ? 'У этих обоев нет своих настроек — остаётся «Чистый вид».'
+      : old ? 'Подписи неполные: обои импортированы старой версией. Выбери их в списке ещё раз — появятся родные названия.' : 'Меняется сразу на открытых вкладках FACEIT.';
+  }
+  body.addEventListener('change', (e) => {
+    const el = e.target.closest('[data-wp]');
+    if (!el) return;
+    const k = el.dataset.wp, t = kind(props[k]);
+    const v = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.type === 'color' ? fromHex(el.value) : el.value;
+    save({ [k]: t === 'combo' && typeof props[k].value === 'number' ? +v : v }).then(render); // условия других пунктов могли поменяться
+  });
+  body.addEventListener('input', (e) => { if (e.target.type === 'range') { const o = document.getElementById(e.target.id + '-o'); if (o) o.textContent = e.target.value; } });
+  clean.addEventListener('change', () => save({ __clean: clean.checked }));
+  FZ.ext.storage.onChanged.addListener((ch, area) => { if (area === 'local' && Object.keys(ch).some((k) => k.startsWith('media'))) render(); });
   render();
 })();

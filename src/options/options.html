@@ -120,6 +120,12 @@
           </select>
         </div>
         <label class="set"><div><b>Реакция на мышь</b><small>параллакс и интерактивные веб-обои</small></div><input type="checkbox" class="tg" data-key="weMouse"></label>
+        <div class="we-props" id="weProps" hidden>
+          <h3 id="wePropsTitle">Настройки обоев</h3>
+          <label class="set"><div><b>Чистый вид</b><small>без часов, даты, подписей и виджетов (плеер и т.п.) — только картинка и анимация</small></div><input type="checkbox" class="tg" id="weClean"></label>
+          <div id="wePropsBody"></div>
+          <p class="hint" id="wePropsHint"></p>
+        </div>
         <span class="hint" id="weCount"></span>
         <div class="we-grid" id="weGrid"></div>
         <details class="more">
@@ -277,6 +283,10 @@
     <section class="page" data-page="extra">
       <h1>Ещё</h1>
       <div class="card">
+        <div class="set"><div><b>Язык интерфейса</b><small>Language · Мова</small></div>
+          <select data-key="lang"><option value="auto">Как в браузере</option><option value="ru">Русский</option><option value="uk">Українська</option><option value="en">English</option></select></div>
+      </div>
+      <div class="card">
         <h2>Матч найден</h2>
         <label class="set"><div><b>Звук</b></div><input type="checkbox" class="tg" data-key="matchSound"></label>
         <label class="set"><div><b>Уведомление</b><small>если вкладка FACEIT в фоне</small></div><input type="checkbox" class="tg" data-key="matchNotify"></label>
@@ -311,6 +321,7 @@
 
   <script src="../lib/config.js"></script>
   <script src="../lib/common.js"></script>
+  <script src="../lib/i18n.js"></script>
   <script src="../lib/levels.js"></script>
   <script src="../lib/palette.js"></script>
   <script src="options.js"></script>
