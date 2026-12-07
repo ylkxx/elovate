@@ -75,24 +75,35 @@
       if (n.matches('button,[role="button"],[tabindex="0"]') || getComputedStyle(n).cursor === 'pointer') c = n;
     }
     if (!c || isDisabled(c)) return null;
-    let up = tile.parentElement;
+    return myTurn(tile) ? { btn: c, card: tile } : null;
+  }
+  // наш ход — только если над списком карт написано «Твоя/Ваша очередь…» (иначе метку не ставим и не жмём)
+  function myTurn(node) {
+    let up = node.parentElement;
     for (let i = 0; i < 10 && up && up !== document.body; i++, up = up.parentElement) {
-      if (TURN_RE.test((up.textContent || '').slice(0, 3000))) return { btn: c, card: tile };
+      if (TURN_RE.test((up.innerText || up.textContent || '').slice(0, 3000))) return true;
     }
-    return null;
+    return false;
   }
 
   /* Опция: выбывшие карты убираем из списка */
   const gone = new Set();
+  let over = false;
   function hideDropped(on) {
-    if (!on) { for (const n of gone) n.classList.remove('fz-veto-gone'); gone.clear(); return; }
+    if (!on) { for (const n of gone) n.removeAttribute('data-fz-gone'); gone.clear(); over = false; return; }
     const scope = document.querySelector('main') || document.body;
+    let alive = 0;
     for (const [, els] of mapNodes(scope)) {
       for (const el of els) {
         const tile = tileOf(el);
-        if (tile && !gone.has(tile) && grey(tile)) { tile.classList.add('fz-veto-gone'); gone.add(tile); }
+        if (!tile) continue;
+        if (grey(tile)) { if (!over && !gone.has(tile)) { tile.setAttribute('data-fz-gone', ''); gone.add(tile); } }
+        else alive++;
       }
     }
+    // вето закончилось и FACEIT посерил всё, включая выбранную карту — показываем список обратно и больше не прячем
+    if (alive >= 2) over = false;
+    else if (!alive && gone.size) { over = true; for (const n of gone) n.removeAttribute('data-fz-gone'); gone.clear(); }
   }
 
   function available() {
@@ -100,7 +111,9 @@
     const out = [];
     for (const [id, els] of mapNodes(scope)) {
       for (const el of els) {
-        const r = banButtonFor(el) || cardFallback(el);
+        let r = banButtonFor(el);
+        if (r && (grey(r.card) || !myTurn(r.card))) r = null;
+        r = r || cardFallback(el);
         if (r) {
           out.push({ id, ...r });
           break;
@@ -126,7 +139,7 @@
 
   function clearMarks() {
     for (const m of marks) {
-      m.classList.remove('fz-veto-mark');
+      m.removeAttribute('data-fz-mark');
       const tag = m.querySelector(':scope > .fz-veto-tag');
       if (tag) tag.remove();
     }
@@ -135,7 +148,7 @@
   function mark(card, id) {
     if (marks.has(card)) return;
     clearMarks();
-    card.classList.add('fz-veto-mark');
+    card.setAttribute('data-fz-mark', ''); // атрибут, а не класс: className React перезаписывает
     const tag = FZ.h(`<span class="fz-root fz-veto-tag">Elovate · бан: ${FZ.esc(FZ.mapName(id))}</span>`);
     if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
     card.appendChild(tag);

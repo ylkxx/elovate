@@ -300,7 +300,7 @@
               v = o.value;
               const un = o.user && (typeof o.user === 'string' ? o.user : o.user.name);
               if (un && user && user[un] !== undefined) {
-                const nrm = (x) => (x === true || x === 'true' ? '1' : x === false || x === 'false' ? '0' : String(x));
+                const nrm = (x) => (x === true || /^true$/i.test(String(x)) ? '1' : x === false || /^false$/i.test(String(x)) ? '0' : String(x));
                 v = typeof o.user === 'object' && o.user.condition !== undefined ? nrm(user[un]) === nrm(o.user.condition) : user[un];
               }
             } else v = o;
@@ -1285,7 +1285,7 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
             const name = typeof v.user === 'string' ? v.user : v.user.name;
             const up = P[name];
             if (up && up.value !== undefined) {
-              const nrm = (x) => (x === true || x === 'true' ? '1' : x === false || x === 'false' ? '0' : String(x));
+              const nrm = (x) => (x === true || /^true$/i.test(String(x)) ? '1' : x === false || /^false$/i.test(String(x)) ? '0' : String(x));
               if (typeof v.user === 'object' && v.user.condition !== undefined) return nrm(up.value) === nrm(v.user.condition);
               return up.value;
             }
@@ -1306,7 +1306,7 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
         while (a.length < n) a.push(a.length === 1 ? a[0] : 0);
         return a.slice(0, n);
       };
-      const bool = (v, def) => { v = val(v, def); return v === true || v === 1 || v === '1' || v === 'true' || (v !== false && v !== 0 && v !== '0' && v !== 'false' && def); };
+      const bool = (v, def) => { v = val(v, def); if (typeof v === 'string') v = v.trim().toLowerCase(); return v === true || v === 1 || v === '1' || v === 'true' || (v !== false && v !== 0 && v !== '0' && v !== 'false' && def); }; // в project.json бывает «True»/«False»
 
       // ---------- WebGL ----------
       const glOpts = { alpha: false, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'low-power' };
@@ -1854,6 +1854,7 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
               cursor: !!(o.origin && typeof o.origin === 'object' && /cursorWorldPosition|cursorScreenPosition/.test(String(o.origin.script || ''))),
             });
           } else if (o.text != null) {
+            if (we.clean) continue; // «чистый вид»: без часов, даты и подписей
             const it = await textItem(o, hiddenRef);
             if (it) items.push(it);
           } else if (o.particle) {
@@ -1900,7 +1901,7 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
             if (d < 16) for (const k of kids.get(id) || []) applyVis(k, d + 1);
           };
           runner = scriptRunner(scriptList, user, W || 1920, H || 1080, (id, prop, v) => {
-            if (prop === 'visible') { hidSelf.set(id, !v); applyVis(id); return; }
+            if (prop === 'visible') { if (!we.clean) { hidSelf.set(id, !v); applyVis(id); } return; }
             const it = itemById.get(id);
             if (!it) return;
             const top = !(byObj.get(id) || {}).parent;
@@ -1916,6 +1917,8 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
           // чаще всего это виджеты плеера/медиа, без скрипта они вылезают белыми прямоугольниками
           // то же для текстов со скриптом (часы, дата): застывшее «12:34» хуже, чем ничего
           if (!runner) for (const it2 of scriptList.items) if (it2.prop === 'visible' || it2.prop === 'text') { hidSelf.set(it2.id, true); applyVis(it2.id); }
+          // «чистый вид»: всё, что показывает/прячет скрипт (плеер, виджеты), — скрыто насовсем
+          if (we.clean) for (const it2 of scriptList.items) if (it2.prop === 'visible') { hidSelf.set(it2.id, true); applyVis(it2.id); }
         } catch (e) { runner = null; }
       }
       if (!items.length) throw new Error('в сцене нечего рисовать');

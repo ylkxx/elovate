@@ -323,11 +323,66 @@
   // «Поиск матча» — свой вид: радар с пульсацией вместо синей плашки
   // «Поиск матча…», «Ищем суперматч», «Шукаємо матч», «Searching for match» …
   const SEARCH_RE = /^((поиск|ищем|ищу|шукаємо|пошук|searching|finding|looking for)[^\n]{0,24}(матч|match)|in queue)/i;
+  /* Точечная сфера (как в референсе) на всю плашку: Фибоначчи-сфера, растянутая в эллипсоид по размеру
+     плашки, по центру за текстом; «дышит» — сжимается и расширяется, на переходах точки разлетаются шумом.
+     Метки — data-атрибуты: className плашки React перезаписывает при каждом тике таймера. */
+  const ORB_N = 420;
+  const orbPts = (() => {
+    const a = [], ga = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < ORB_N; i++) {
+      const y = 1 - (i / (ORB_N - 1)) * 2, r = Math.sqrt(1 - y * y), th = ga * i;
+      a.push([Math.cos(th) * r, y, Math.sin(th) * r, Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 6.28]);
+    }
+    return a;
+  })();
+  let orbRaf = 0;
+  function orbFrame(cv) {
+    const pill = cv.parentElement;
+    if (!cv.isConnected || !pill || !pill.hasAttribute('data-fz-mmq')) { orbRaf = 0; cv.remove(); return; }
+    const dpr = Math.min(2, devicePixelRatio || 1), r = pill.getBoundingClientRect();
+    const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const x = cv.getContext('2d'), t = performance.now() / 1000;
+    const ph = (t % 4.2) / 4.2, breath = 0.5 - 0.5 * Math.cos(ph * Math.PI * 2);
+    const k = 0.32 + 0.6 * breath, Rx = (W / 2) * k, Ry = (H / 2) * Math.min(1.25, k * 1.6);
+    const chaos = Math.pow(Math.abs(Math.sin(ph * Math.PI * 2)), 2) * 0.3;
+    const ry = t * 0.5, rx = 1.35 + Math.sin(t * 0.3) * 0.15; // полюс почти на зрителя — плотный центр
+    const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
+    x.clearRect(0, 0, W, H);
+    x.fillStyle = '#fff';
+    const dot = 1.1 * dpr;
+    for (const p of orbPts) {
+      const w = chaos * (0.6 + 0.4 * Math.sin(t * 2.3 + p[6]));
+      const px = p[0] + p[3] * w, py = p[1] + p[4] * w, pz = p[2] + p[5] * w;
+      let qz = -px * sy + pz * cy;
+      const qx = px * cy + pz * sy, qy = py * cx - qz * sx;
+      qz = py * sx + qz * cx;
+      const depth = (qz + 1.4) / 2.8; // 0 — сзади, 1 — спереди
+      x.globalAlpha = Math.max(0.06, Math.min(0.75, depth * 0.85)); // за текстом — не ярче 75%
+      const s = dot * (0.7 + 1.1 * depth);
+      x.fillRect(W / 2 + qx * Rx - s / 2, H / 2 + qy * Ry - s / 2, s, s);
+    }
+    x.globalAlpha = 1;
+    orbRaf = requestAnimationFrame(() => orbFrame(cv));
+  }
+  function ensureOrb(pill) {
+    let cv = pill.querySelector(':scope > canvas.fz-mmq-orb');
+    if (!cv) {
+      cv = document.createElement('canvas');
+      cv.className = 'fz-root fz-mmq-orb';
+      pill.insertBefore(cv, pill.firstChild);
+    }
+    if (!orbRaf) orbRaf = requestAnimationFrame(() => orbFrame(cv));
+  }
+  const untag = (el) => { el.removeAttribute('data-fz-mmq'); el.querySelectorAll(':scope > canvas.fz-mmq-orb').forEach((c) => c.remove()); };
+
   function searchPill() {
-    const old = document.querySelector('.fz-mmq');
-    if (old && old.isConnected && SEARCH_RE.test((old.textContent || '').trim())) return;
-    if (old) old.classList.remove('fz-mmq');
-    document.querySelectorAll('.fz-mmq-x').forEach((n) => n.classList.remove('fz-mmq-x'));
+    // сферы, оставшиеся без своей плашки (React переиспользовал узел под «Ждём лидера» и т.п.)
+    document.querySelectorAll('canvas.fz-mmq-orb').forEach((c) => { if (!c.parentElement || !c.parentElement.hasAttribute('data-fz-mmq')) c.remove(); });
+    const old = document.querySelector('[data-fz-mmq]');
+    if (old && old.isConnected && S && S.searchFx !== false && SEARCH_RE.test((old.innerText || '').trim())) { ensureOrb(old); return; } // innerText: скрытые подписи состояний не считаются
+    if (old) untag(old);
+    document.querySelectorAll('[data-fz-mmq-x]').forEach((n) => n.removeAttribute('data-fz-mmq-x'));
     if (!S || S.searchFx === false) return;
     const scope = document.querySelector('#main-layout-content, main') || document.body;
     const w = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
@@ -335,17 +390,23 @@
     });
     while (w.nextNode()) {
       let el = w.currentNode.parentElement;
-      if (!el || el.closest('.fz-root')) continue;
+      if (!el || el.closest('.fz-root') || !el.getClientRects().length) continue;
       for (let i = 0; i < 6 && el && el !== scope; i++, el = el.parentElement) {
         const cs = getComputedStyle(el), r = el.getBoundingClientRect();
         if (r.height > 90 || r.width > 520) break;
         const filled = cs.backgroundImage !== 'none' || !/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(cs.backgroundColor);
         if (filled) {
-          el.classList.add('fz-mmq');
-          // соседняя кнопка отмены (красный квадрат справа) — в тот же тёмный стиль
+          // фон бывает на нескольких вложенных слоях (синий — у внешнего): берём самый внешний той же высоты
+          for (let up = el.parentElement; up && up !== scope; up = up.parentElement) {
+            const ur = up.getBoundingClientRect(), ucs = getComputedStyle(up);
+            if (ur.height > r.height + 14 || ur.width > 520) break;
+            if (ucs.backgroundImage !== 'none' || !/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(ucs.backgroundColor)) el = up;
+          }
+          el.setAttribute('data-fz-mmq', '');
+          ensureOrb(el);
+          // соседняя кнопка отмены (квадрат справа) — в тот же тёмный стиль
           const sib = el.nextElementSibling, sr = sib && sib.getBoundingClientRect();
-          document.querySelectorAll('.fz-mmq-x').forEach((n) => n !== sib && n.classList.remove('fz-mmq-x'));
-          if (sib && sr.width < 90 && Math.abs(sr.height - r.height) < 12) sib.classList.add('fz-mmq-x');
+          if (sib && sr.width < 90 && Math.abs(sr.height - r.height) < 12) sib.setAttribute('data-fz-mmq-x', '');
           return;
         }
       }

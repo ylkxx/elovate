@@ -190,7 +190,7 @@
       setTimeout(() => card.remove(), 400);
     }, 12000);
     if (document.hidden && FZ.S.matchNotify)
-      ext.runtime.sendMessage({ type: 'notify', title: `${r.win ? 'Победа' : 'Поражение'} · ${FZ.mapName(r.map)} ${r.score}`, message: `${signed(delta)} Elo (${to}) · K/D ${FZ.num(r.kd)}` });
+      ext.runtime.sendMessage({ type: 'notify', title: `${FZ.t(r.win ? 'Победа' : 'Поражение')} · ${FZ.mapName(r.map)} ${r.score}`, message: `${signed(delta)} Elo (${to}) · K/D ${FZ.num(r.kd)}` });
   }
   FZ.showRecap = showRecap; // для отладки/превью
 

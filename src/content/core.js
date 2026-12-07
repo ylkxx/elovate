@@ -442,7 +442,7 @@
     acceptSeen = btn;
     if (S.matchSound) beep();
     if (S.matchNotify && document.hidden)
-      ext.runtime.sendMessage({ type: 'notify', title: 'Матч найден!', message: S.autoAccept ? 'Принимаю автоматически…' : 'Не забудь принять матч' });
+      ext.runtime.sendMessage({ type: 'notify', title: FZ.t('Матч найден!'), message: FZ.t(S.autoAccept ? 'Принимаю автоматически…' : 'Не забудь принять матч') });
     if (S.autoAccept) {
       setTimeout(() => {
         if (btn.isConnected && !btn.disabled) {
@@ -480,7 +480,7 @@
     if (!btn) return;
     const delay = Math.max(0, +S.autoConnectDelay || 0);
     FZ.toast(`Elovate: сервер готов — подключаюсь${delay ? ` через ${delay} с` : ''}…`, Math.max(2000, delay * 1000));
-    if (S.matchNotify && document.hidden) ext.runtime.sendMessage({ type: 'notify', title: 'Сервер готов', message: 'Подключаюсь к матчу…' });
+    if (S.matchNotify && document.hidden) ext.runtime.sendMessage({ type: 'notify', title: FZ.t('Сервер готов'), message: FZ.t('Подключаюсь к матчу…') });
     if (S.matchSound) beep();
     connectTimer = setTimeout(() => {
       connectTimer = null;

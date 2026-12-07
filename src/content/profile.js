@@ -103,7 +103,35 @@
       this.render();
       this.loadParties(p);
       this.loadShared(p);
+      this.loadElo(p);
     },
+    // разница Elo по матчам: Elo после матча минус Elo после предыдущего
+    async loadElo(p) {
+      try {
+        const d = new Map();
+        // 1) stats API (Elo после каждого матча)
+        const r = await FZ.ext.runtime.sendMessage({ type: 'eloHist', id: p.id, size: 60 }).catch(() => null);
+        const a = ((r && r.items) || []).filter((x) => Number.isFinite(x.elo)).sort((x, y) => y.ts - x.ts);
+        for (let i = 0; i < a.length - 1; i++) d.set(a[i].id, a[i].elo - a[i + 1].elo);
+        // 2) запасной путь: Elo на начало матча из комнаты матча; разница = начало следующего − начало этого,
+        //    для самого свежего — текущий Elo − начало
+        const rows = (p.rows || []).slice().sort((x, y) => (y.ts || 0) - (x.ts || 0));
+        const miss = rows.filter((m) => !d.has(m.id)).map((m) => m.id);
+        if (miss.length) {
+          const me = await FZ.ext.runtime.sendMessage({ type: 'matchElo', ids: rows.slice(0, 40).map((m) => m.id), pid: p.id }).catch(() => null);
+          const pre = (me && me.elo) || {};
+          rows.forEach((m, i) => {
+            if (d.has(m.id) || !Number.isFinite(pre[m.id])) return;
+            const after = i === 0 ? p.elo : pre[rows[i - 1].id];
+            if (Number.isFinite(after)) d.set(m.id, after - pre[m.id]);
+          });
+        }
+        if (!this.alive || this.player !== p || !d.size) return;
+        p.eloDelta = d;
+        this.rerenderMain();
+      } catch (e) { /* без истории Elo колонка просто пустая */ }
+    },
+
 
     render() {
       const p = this.player;
@@ -341,6 +369,10 @@
       const maps = mapsOf(rows).slice(0, 6);
       const sum = (k) => rows.reduce((a, x) => a + (x[k] || 0), 0);
       const multi = { n2: sum('dk'), n3: sum('tk') + sum('qk') + sum('pk') };
+      const de = (id) => {
+        const v = p.eloDelta && p.eloDelta.get(id);
+        return `<span class="fz-ps-de ${v > 0 ? 'up' : v < 0 ? 'dn' : ''}">${v == null ? '<i>—</i>' : (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v)}</span>`;
+      };
       const tag = (id) => {
         if (!this.party || !this.party[id]) return '<span></span>';
         const n = this.party[id];
@@ -376,7 +408,7 @@
           </div>
         </div>
         <div class="fz-ps-box">
-          <div class="fz-ps-lbl"><span>Последние матчи</span><span>K / D / A · K/D · ADR</span></div>
+          <div class="fz-ps-lbl"><span>Последние матчи</span><span>K / D / A · K/D · Elo · ADR</span></div>
           <div class="fz-ps-list">${rows.slice(0, 8).map((m) => `
             <a class="fz-ps-m ${m.win ? 'w' : 'l'}" href="${FZ.link('/cs2/room/' + FZ.esc(m.id))}" target="_blank">
               <span class="fz-ps-res">${m.win ? 'W' : 'L'}</span>
@@ -384,6 +416,7 @@
               <span class="fz-ps-sc">${FZ.esc(m.score)}</span>
               <span>${m.k ?? '-'} / ${m.d ?? '-'} / ${m.a ?? '-'}</span>
               <span class="${FZ.kdClass(m.kd)}">${FZ.num(m.kd)}</span>
+              ${de(m.id)}
               <span>${FZ.num(m.adr, 0)}</span>
               ${tag(m.id)}
               <span class="fz-ps-ago">${FZ.ago(m.ts)}</span>

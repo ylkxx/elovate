@@ -178,7 +178,7 @@ html.fz-bg-paused #fz-bg .fz-preset, html.fz-bg-paused #fz-bg .fz-preset * { ani
 .fz-badge i { font-style: normal; }
 
 /* вето */
-.fz-veto-mark { outline: 2px solid var(--fz-accent) !important; outline-offset: 2px; box-shadow: 0 0 22px rgba(var(--fz-accent-rgb), .55) !important; animation: fz-pulse 1.2s ease-in-out infinite; }
+[data-fz-mark] { outline: 2px solid var(--fz-accent) !important; outline-offset: 2px; box-shadow: 0 0 22px rgba(var(--fz-accent-rgb), .55) !important; animation: fz-pulse 1.2s ease-in-out infinite; }
 @keyframes fz-pulse { 50% { outline-color: var(--fz-accent2); } }
 .fz-veto-tag { position: absolute; top: 4px; right: 4px; z-index: 5; padding: 2px 7px; border-radius: 6px; background: var(--fz-accent); color: #fff; font-size: 10px; font-weight: 800; pointer-events: none; }
 
@@ -601,9 +601,10 @@ html.fz-glass .fz-ps:not(.fz-ps-drawer) { background-image: linear-gradient(rgba
 .fz-ps-bar em { position: relative; display: block; padding-left: 7px; font: 600 10.5px/18px 'Elovate Mono', ui-monospace, monospace; font-style: normal; color: inherit !important; }
 
 .fz-ps-list { display: flex; flex-direction: column; gap: 2px; }
-.fz-ps-m { display: grid; grid-template-columns: 24px minmax(70px, 1fr) 60px 92px 44px 36px 64px 84px; gap: 10px; align-items: center;
+.fz-ps-m { display: grid; grid-template-columns: 24px minmax(70px, 1fr) 60px 92px 44px 54px 36px 64px 84px; gap: 10px; align-items: center;
   padding: 6px 8px; margin: 0 -8px; border-radius: 10px; color: var(--fz-text) !important; text-decoration: none !important; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .fz-ps-m:hover { background: rgba(255,255,255,.05); }
+.fz-ps-de { font-weight: 700; text-align: right; padding-right: 12px; } .fz-ps-de i { font-style: normal; opacity: .3; font-weight: 400; } .fz-ps-de.up { color: #3ddc84; } .fz-ps-de.dn { color: #ff5a5f; }
 .fz-ps-m > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fz-ps-res { display: grid; place-items: center; height: 22px; border-radius: 7px; font: 700 10.5px/1 'Elovate Mono', ui-monospace, monospace; }
 .fz-ps-m.w .fz-ps-res { background: rgba(61,220,132,.16); color: var(--fz-good); }
@@ -630,10 +631,10 @@ html.fz-glass .fz-ps:not(.fz-ps-drawer) { background-image: linear-gradient(rgba
 /* узкая колонка (боковая панель, маленький экран) */
 .fz-ps-drawer .fz-ps-kpis, .fz-ps-narrow .fz-ps-kpis { grid-template-columns: repeat(3, 1fr); }
 .fz-ps-drawer .fz-ps-row { grid-template-columns: 1fr; }
-.fz-ps-narrow .fz-ps-m { grid-template-columns: 24px minmax(60px, 1fr) 52px 44px 52px; }
-.fz-ps-narrow .fz-ps-m > span:nth-child(4), .fz-ps-narrow .fz-ps-m > span:nth-child(6), .fz-ps-narrow .fz-ps-m > span:nth-child(7) { display: none; }
-.fz-ps-drawer .fz-ps-m { grid-template-columns: 24px minmax(60px, 1fr) 52px 44px 52px; }
-.fz-ps-drawer .fz-ps-m > span:nth-child(4), .fz-ps-drawer .fz-ps-m > span:nth-child(6), .fz-ps-drawer .fz-ps-m > span:nth-child(7) { display: none; }
+.fz-ps-narrow .fz-ps-m { grid-template-columns: 24px minmax(60px, 1fr) 52px 44px 40px 52px; }
+.fz-ps-narrow .fz-ps-m > span:nth-child(4), .fz-ps-narrow .fz-ps-m > span:nth-child(7), .fz-ps-narrow .fz-ps-m > span:nth-child(8) { display: none; }
+.fz-ps-drawer .fz-ps-m { grid-template-columns: 24px minmax(60px, 1fr) 52px 44px 40px 52px; }
+.fz-ps-drawer .fz-ps-m > span:nth-child(4), .fz-ps-drawer .fz-ps-m > span:nth-child(7), .fz-ps-drawer .fz-ps-m > span:nth-child(8) { display: none; }
 @container (max-width: 760px) { .fz-ps-kpis { grid-template-columns: repeat(3, 1fr); } .fz-ps-row { grid-template-columns: 1fr; } }
 /* container-type обнуляет «естественную» ширину: в колонке с align-items:center панель схлопывалась в столбик */
 .fz-ps { container-type: inline-size; width: 100%; box-sizing: border-box; align-self: stretch; min-width: 0; }
@@ -672,22 +673,13 @@ html.fz-glass .fz-ps:not(.fz-ps-drawer) { background-image: linear-gradient(rgba
 .fz-side-bar { display: block; height: 4px; border-radius: 4px; background: rgba(255,255,255,.07); overflow: hidden; }
 .fz-side-bar i { display: block; height: 100%; border-radius: 4px; background: var(--fz-accent); }
 
-/* «Поиск матча»: тёмная капсула и зелёная «эхолокация» — от точки расходятся кольца */
-.fz-mmq { --sonar: 61, 220, 132; position: relative !important; overflow: visible !important; padding-left: 46px !important;
-  background: rgba(10, 12, 11, .9) !important; border: 1px solid rgba(var(--sonar), .25) !important; border-radius: 999px !important;
-  backdrop-filter: blur(10px); box-shadow: 0 6px 28px rgba(0,0,0,.45), 0 0 18px rgba(var(--sonar), .1) !important;
-  animation: fz-mmq-glow 1.8s ease-in-out infinite; }
-.fz-mmq > *:not(button) { background: transparent !important; box-shadow: none !important; }
-.fz-mmq > *::before, .fz-mmq > *::after { background: none !important; }
-.fz-mmq::before, .fz-mmq::after { content: ''; position: absolute; top: 50%; border-radius: 50%; pointer-events: none; }
-.fz-mmq::before { z-index: 1; left: 19px; width: 10px; height: 10px; margin-top: -5px; background: rgb(var(--sonar)); animation: fz-mmq-core 1.8s ease-out infinite; }
-.fz-mmq::after { left: 14px; width: 20px; height: 20px; margin-top: -10px; border: 2px solid rgb(var(--sonar)); animation: fz-mmq-ring 1.8s cubic-bezier(.2,.6,.35,1) infinite; }
-/* вторая волна — тенью от ядра, со сдвигом на полпериода */
-@keyframes fz-mmq-core {
-  0%, 50% { box-shadow: 0 0 8px rgba(var(--sonar), .9), 0 0 0 0 rgba(var(--sonar), .55); }
-  100% { box-shadow: 0 0 8px rgba(var(--sonar), .9), 0 0 0 18px rgba(var(--sonar), 0); } }
-@keyframes fz-mmq-ring { 0% { transform: scale(.45); opacity: .95; } 100% { transform: scale(2.6); opacity: 0; } }
-@keyframes fz-mmq-glow { 50% { border-color: rgba(var(--sonar), .5); box-shadow: 0 6px 28px rgba(0,0,0,.45), 0 0 26px rgba(var(--sonar), .22); } }
-.fz-mmq-x { background: rgba(10, 12, 11, .9) !important; border: 1px solid rgba(61, 220, 132, .25) !important; color: #e8efe9 !important; box-shadow: none !important; }
-@media (prefers-reduced-motion: reduce) { .fz-mmq, .fz-mmq::before, .fz-mmq::after { animation: none; } }
-.fz-veto-gone { display: none !important; }
+/* «Поиск матча»: тёмная капсула, за текстом — «дышащая» точечная сфера на всю плашку (канвас .fz-mmq-orb) */
+[data-fz-mmq] { position: relative !important; overflow: hidden !important; isolation: isolate;
+  background: rgba(14, 14, 15, .92) !important; border: 1px solid rgba(255, 255, 255, .1) !important;
+  backdrop-filter: blur(10px); box-shadow: 0 6px 28px rgba(0,0,0,.45) !important; }
+[data-fz-mmq] > *:not(.fz-mmq-orb) { position: relative; z-index: 1; background: transparent !important; box-shadow: none !important; }
+[data-fz-mmq] > *::before, [data-fz-mmq] > *::after { background: none !important; }
+[data-fz-mmq] > .fz-mmq-orb { position: absolute !important; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+[data-fz-mmq-x] { background: rgba(14, 14, 15, .92) !important; border: 1px solid rgba(255, 255, 255, .1) !important; color: #e8efe9 !important; box-shadow: none !important; }
+
+[data-fz-gone] { display: none !important; }

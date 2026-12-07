@@ -364,6 +364,14 @@
           }
           players.push({ p, i, el: c });
         }
+        // ник в Open API бывает устаревшим (переименовался, замена) — тогда карточку не найти по тексту.
+        // Оставшихся игроков раздаём по оставшимся карточкам колонки (с аватаркой) в порядке страницы.
+        const lost = this.state.teams[i].players.filter((p) => !players.some((x) => x.p === p));
+        if (lost.length) {
+          const used = new Set(players.filter((x) => x.i === i).map((x) => x.el));
+          const free = [...col.children].filter((k) => !used.has(k) && !k.classList.contains('fz-root') && k.querySelector('img') && (k.textContent || '').length < 120 && k.getBoundingClientRect().height > 40);
+          lost.forEach((p, k) => free[k] && players.push({ p, i, el: free[k] }));
+        }
       }
       // порядок как на странице, а не как в API: полоска команды встаёт перед верхней карточкой
       players.sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));

@@ -178,6 +178,11 @@
     let inst = null;
     try {
       const Q = { max: [60, 1], balance: [30, 1], eco: [24, 0.75], min: [15, 0.5] }[S.weQuality] || [30, 1];
+      // свои значения свойств обоев (часы, дата…) и «чистый вид» — поверх родных
+      const mine = (S.weUser && S.weUser[we.title]) || {};
+      const props = Object.assign({}, we.props || {});
+      for (const [k, v] of Object.entries(mine)) if (k !== '__clean') props[k] = Object.assign({}, props[k], { value: v });
+      we = Object.assign({}, we, { props, clean: !!mine.__clean });
       inst = FZ.weMount(we, {
         fps: Q[0], scale: Q[1],
         ready: () => holder.classList.add('fz-we-on'),
@@ -862,7 +867,10 @@
           return void (acc && recolorAccent(el, cs));
         }
         setP(el, 'background-color', surfaceFor(FZ.lum(bg), big));
-        if (S.bgEnabled && !big && S.glassBlur > 0) {
+        // мелочь (пустые аватарки и т.п.) и всё внутри модалок без «стекла»: в окне принятия матча предки
+        // анимируются transform'ом, фон с attachment: fixed превращается в крошечную копию обоев
+        const tiny = r.width < 140 || r.height < 90 || !!el.closest('[role="dialog"],[aria-modal="true"]');
+        if (S.bgEnabled && !big && !tiny && S.glassBlur > 0) {
           el.__fzGlass = true;
           if (FZ.hasHtmlClass('fz-glass')) {
             const col = surfaceFor(FZ.lum(bg), false);
@@ -980,6 +988,8 @@
 
   FZ.ready = (async () => {
     await load();
+    // язык: переводим только то, что рисует Elovate (.fz-root), страницу FACEIT не трогаем
+    if (FZ.setLang) { FZ.setLang(S.lang); whenBody(() => FZ.i18nWatch(document.body, '.fz-root')); }
     checkPause();
     zenInternetGuard();
     applyVars();
@@ -1001,9 +1011,10 @@
     await load();
     applyVars();
     const bgKeys = ['bgEnabled', 'bgType', 'bgPreset', 'bgUrl', 'weFull', 'weMouse', 'weQuality'];
+    const weUserChanged = JSON.stringify(prev.weUser || {}) !== JSON.stringify(S.weUser || {});
     checkPause();
     const themeChanged = JSON.stringify(prev.theme) !== JSON.stringify(S.theme) || prev.themeEnabled !== S.themeEnabled;
-    if (changes['media:bg'] || bgKeys.some((k) => prev[k] !== S[k]) || (themeChanged && S.bgType === 'preset')) {
+    if (changes['media:bg'] || weUserChanged || bgKeys.some((k) => prev[k] !== S[k]) || (themeChanged && S.bgType === 'preset')) {
       await applyBackground();
     }
     await buildGlass();
