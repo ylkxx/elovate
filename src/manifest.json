@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Elovate — статистика и стиль для FACEIT",
-  "version": "3.3.22",
+  "version": "3.3.35",
   "description": "Статистика игроков прямо в матчруме FACEIT, Elo ± за матч, пати, матчи с/против игрока, автобан карт и автоконнект, анимированные фоны, темы по цветам картинки и свои иконки уровней.",
   "browser_specific_settings": {
     "gecko": {
@@ -32,7 +32,10 @@
     "menus",
     "https://www.faceit.com/*",
     "https://open.faceit.com/*",
-    "https://api.faceit.com/*"
+    "https://api.faceit.com/*",
+    "https://api.spotify.com/*",
+    "https://accounts.spotify.com/*",
+    "tabs"
   ],
   "background": {
     "scripts": [
@@ -70,7 +73,9 @@
         "content/veto.js",
         "content/matchroom.js",
         "content/profile.js",
-        "content/session.js"
+        "content/session.js",
+        "content/spotify.js",
+        "content/chatters.js"
       ],
       "run_at": "document_idle"
     }

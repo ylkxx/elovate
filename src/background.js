@@ -137,6 +137,33 @@ async function parties(ids) {
   return res;
 }
 
+/* ---------- Spotify (черновик): PKCE без секрета, токены в storage ---------- */
+const spAuth = async () => (await ext.storage.local.get('spotifyAuth')).spotifyAuth || null;
+async function spToken(params) {
+  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (params.grant_type === 'refresh_token') await ext.storage.local.remove('spotifyAuth');
+    throw new Error(j.error_description || j.error || 'HTTP ' + r.status);
+  }
+  const prev = (await spAuth()) || {};
+  const a = { access: j.access_token, refresh: j.refresh_token || prev.refresh, exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000, cid: params.client_id };
+  await ext.storage.local.set({ spotifyAuth: a });
+  return a;
+}
+async function spApi(method, path, body) {
+  let a = await spAuth();
+  if (!a) return { error: 'NO_AUTH' };
+  if (Date.now() > a.exp) a = await spToken({ grant_type: 'refresh_token', refresh_token: a.refresh, client_id: a.cid });
+  const r = await fetch('https://api.spotify.com/v1' + path, { method, headers: Object.assign({ Authorization: 'Bearer ' + a.access }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 204 || r.status === 202) return { data: null };
+  const j = await r.json().catch(() => null);
+  if (r.status === 401) { await ext.storage.local.set({ spotifyAuth: Object.assign(a, { exp: 0 }) }); return { error: 'EXPIRED' }; }
+  if (!r.ok) return { error: (j && j.error && j.error.message) || 'HTTP ' + r.status, status: r.status };
+  return { data: j };
+}
+const SP_CMD = { play: ['PUT', '/me/player/play'], pause: ['PUT', '/me/player/pause'], next: ['POST', '/me/player/next'], prev: ['POST', '/me/player/previous'] };
+
 // Elo игрока на начало каждого из матчей (кэш общий с пати; старые записи без _elo дозапрашиваем)
 async function matchElo(ids, pid) {
   const store = await partyStore();
@@ -196,6 +223,15 @@ function handle(msg) {
     case 'clearCache':
       mem.clear();
       return Promise.resolve(true);
+    case 'sp:logout':
+      return ext.storage.local.remove('spotifyAuth').then(() => ({ ok: true }));
+    case 'sp:now':
+      return spApi('GET', '/me/player?additional_types=episode').catch((e) => ({ error: String(e.message || e) }));
+    case 'sp:cmd': {
+      if (msg.cmd === 'seek') return spApi('PUT', '/me/player/seek?position_ms=' + Math.max(0, Math.round(msg.ms || 0))).catch((e) => ({ error: String(e.message || e) }));
+      const c = SP_CMD[msg.cmd];
+      return c ? spApi(c[0], c[1]).catch((e) => ({ error: String(e.message || e) })) : Promise.resolve({ error: 'bad cmd' });
+    }
     case 'openOptions':
       return Promise.resolve(ext.runtime.openOptionsPage()).then(() => true, () => false);
   }
