@@ -100,6 +100,12 @@
     recentMatches: 30,
     inlineBadges: true,
     showEloGain: true,
+    mrStyle: 'cards', // вид статистики в матчруме: cards — плитки в карточке (по умолчанию), strips — полоски под карточками
+    _cardsDefault: 0, // разовый переход на «Карточки» для тех, у кого сохранились «Полоски» по умолчанию
+    sortByLevel: true, // матчрум: игроки по уровню, сильнейшие сверху (пати вместе)
+    mrCleanHead: true, // шапка матчрума без арта карты
+    stratifyBtn: true, // кнопка «Раскидки для этой карты» (Stratify)
+    acBadge: true, // античит: кружок со щитком на карточке вместо плашки
     smurfDetector: true,
     drawerOpen: true,
     // профиль
@@ -142,6 +148,13 @@
     vetoAction: 'suggest', // suggest | auto
     vetoDelay: 3,
     vetoHideDropped: false,
+    spotifyEnabled: false,
+    spotifyClientId: '47738dd37fd04207802cf96311422108',
+    chattersEnabled: true,
+    chattersDemo: false,
+    chattersPrompt: true,
+    chattersStyle: 'walk',
+    chattersWhere: 'lobby',
     vetoOrder: ['de_vertigo', 'de_overpass', 'de_train', 'de_anubis', 'de_ancient', 'de_nuke', 'de_inferno', 'de_dust2', 'de_mirage'],
     // доп.
     autoAccept: false,
@@ -185,7 +198,9 @@
       if (FZ.htmlClass) FZ.htmlClass('fz-opaque', false);
       return new Promise(() => {});
     }
-    return FZ.merge(FZ.DEFAULTS, settings || {});
+    const s = FZ.merge(FZ.DEFAULTS, settings || {});
+    if (!s._cardsDefault) { s.mrStyle = 'cards'; s._cardsDefault = 1; } // единый вид «Карточки» — один раз, дальше как выберешь
+    return s;
   };
   if (inPage && ext.storage && ext.storage.onChanged) {
     ext.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.fzOff) location.reload(); });
