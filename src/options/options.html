@@ -47,8 +47,15 @@
             <option value="50">50</option><option value="100">100</option>
           </select>
         </div>
+        <div class="set" data-when="statsMode=inline">
+          <div><b>Вид статистики</b><small>полоски под карточками или плитки прямо в карточке игрока + радар карт</small></div>
+          <select data-key="mrStyle"><option value="strips">Полоски</option><option value="cards">Карточки</option></select>
+        </div>
         <label class="set"><div><b>Elo за победу и поражение</b><small>примерно, по Elo обеих команд</small></div><input type="checkbox" class="tg" data-key="showEloGain"></label>
-        <label class="set"><div><b>Пати</b><small>кто зашёл вместе — по общим недавним матчам</small></div><input type="checkbox" class="tg" data-key="partyDetect"></label>
+        <label class="set"><div><b>Пати</b><small>кто зашёл вместе — цветная скобка слева от карточек</small></div><input type="checkbox" class="tg" data-key="partyDetect"></label>
+        <label class="set"><div><b>Игроки по уровню</b><small>сильнейшие сверху — в «Обзоре» (пати вместе) и в «Статистике» матча</small></div><input type="checkbox" class="tg" data-key="sortByLevel"></label>
+        <label class="set"><div><b>Шапка матча без арта карты</b><small>остаются команды, счёт, карта и сервер</small></div><input type="checkbox" class="tg" data-key="mrCleanHead"></label>
+        <label class="set"><div><b>Кнопка «Раскидки для этой карты»</b><small>в шапке матча, ведёт на Stratify</small></div><input type="checkbox" class="tg" data-key="stratifyBtn"></label>
         <label class="set"><div><b>Смурф-детектор</b><small>мало матчей, высокий K/D, свежий аккаунт</small></div><input type="checkbox" class="tg" data-key="smurfDetector"></label>
         <label class="set" data-when="statsMode=panel"><div><b>Бейджи рядом с никами</b><small>Elo, K/D и WR прямо на странице (в режиме панели)</small></div><input type="checkbox" class="tg" data-key="inlineBadges"></label>
       </div>
@@ -275,6 +282,7 @@
           <label class="set"><div><b>Сворачиваемая левая панель</b><small>кнопка ‹ у логотипа</small></div><input type="checkbox" class="tg" data-key="cleanNav"></label>
         </div>
         <label class="set"><div><b>Анимация поиска матча</b><small>пульсирующий радар вместо синей плашки</small></div><input type="checkbox" class="tg" data-key="searchFx"></label>
+        <label class="set"><div><b>Античит — значок на карточке</b><small>вместо плашки «нужно запустить античит» — пульсирующий щиток на карточке игрока</small></div><input type="checkbox" class="tg" data-key="acBadge"></label>
         <p class="hint" data-when="playPage=zero">Остаются ранг, друзья и кнопка «Играть». Режим матча — стрелкой рядом с кнопкой; карты и очередь — те, что были выбраны.</p>
       </div>
     </section>
@@ -285,6 +293,21 @@
       <div class="card">
         <div class="set"><div><b>Язык интерфейса</b><small>Language · Мова</small></div>
           <select data-key="lang"><option value="auto">Как в браузере</option><option value="ru">Русский</option><option value="uk">Українська</option><option value="en">English</option></select></div>
+      </div>
+      <div class="card">
+        <h2>Spotify <small class="hint" style="display:inline">черновик</small></h2>
+        <label class="set"><div><b>Мини-плеер поверх FACEIT</b><small>обложка, трек, перемотка; управление нужно Premium</small></div><input type="checkbox" class="tg" data-key="spotifyEnabled"></label>
+        <div class="set"><div><b>Аккаунт</b><small id="spStatus">проверяю…</small></div><div><button type="button" class="ghost" id="spLogin">Подключить</button> <button type="button" class="ghost" id="spLogout" hidden>Отключить</button></div></div>
+        <div class="set"><div><b>Client ID</b><small>из Spotify Developer Dashboard</small></div><input type="text" data-key="spotifyClientId" spellcheck="false" style="width:300px"></div>
+        <p class="hint">В Spotify Dashboard: Redirect URI <code id="spRedirect">…</code> (один для всех браузеров), а каждого, кто будет входить, добавь по email в User Management — пока приложение в Development mode, чужие аккаунты Spotify не пускает.</p>
+      </div>
+      <div class="card">
+        <h2>Друзья бегают по низу <small class="hint" style="display:inline">черновик</small></h2>
+        <label class="set"><div><b>«Чаттерсы»</b><small>друзья онлайн (из панели «Общение»), бегают внизу страницы; поймал — «Пригласить в команду»</small></div><input type="checkbox" class="tg" data-key="chattersEnabled"></label>
+        <div class="set"><div><b>Стиль</b><small>человечки внизу или шарики-мишени вокруг карточек пати</small></div><select data-key="chattersStyle"><option value="walk">Бегают по низу</option><option value="aim">Аим-лабс: летающие шарики</option></select></div>
+        <div class="set"><div><b>Где показывать</b></div><select data-key="chattersWhere"><option value="lobby">Только на экране поиска матча</option><option value="all">На всех страницах FACEIT</option></select></div>
+        <label class="set"><div><b>«Друг в сети — позвать?»</b><small>карточка с кнопкой, когда друг заходит онлайн</small></div><input type="checkbox" class="tg" data-key="chattersPrompt"></label>
+        <label class="set"><div><b>Демо</b><small>показать бегунков без друзей онлайн — посмотреть, как выглядит</small></div><input type="checkbox" class="tg" data-key="chattersDemo"></label>
       </div>
       <div class="card">
         <h2>Матч найден</h2>

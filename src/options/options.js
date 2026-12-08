@@ -643,6 +643,68 @@
   render();
 })();
 
+/* ---------- черновик: Spotify ----------
+   Один redirect для всех браузеров и людей: http://127.0.0.1:43821/elovate (Spotify разрешает loopback).
+   Вход идёт в обычной вкладке; как только она уходит на этот адрес — забираем code и закрываем её.
+   Работает и в Opera, где нет identity API. */
+(() => {
+  const FZ = globalThis.FZ, ext = FZ.ext;
+  const REDIRECT = 'http://127.0.0.1:43821/elovate';
+  const SCOPES = 'user-read-playback-state user-modify-playback-state user-read-currently-playing';
+  const $ = (s) => document.querySelector(s);
+  const login = $('#spLogin'), logout = $('#spLogout'), status = $('#spStatus');
+  if (!login) return;
+  const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  $('#spRedirect').textContent = REDIRECT;
+  const why = (e) => /not registered|user may not be registered/i.test(e) ? 'Spotify не пускает этот аккаунт — добавь его email в Dashboard → User Management'
+    : /redirect/i.test(e) ? 'в Dashboard нет Redirect URI ' + REDIRECT : e;
+  const refresh = async () => {
+    const { spotifyAuth } = await ext.storage.local.get('spotifyAuth');
+    login.hidden = !!spotifyAuth; logout.hidden = !spotifyAuth;
+    if (!spotifyAuth) { status.textContent = 'не подключён'; return; }
+    status.textContent = 'подключён, проверяю доступ…';
+    const r = await ext.runtime.sendMessage({ type: 'sp:now' }).catch((e) => ({ error: String(e) }));
+    status.textContent = r && r.error ? 'подключён, но: ' + why(r.error) : r && r.data && r.data.item ? 'подключён · сейчас: ' + r.data.item.name : 'подключён · сейчас ничего не играет';
+  };
+  function waitRedirect(tabId) {
+    return new Promise((res, rej) => {
+      const done = () => { ext.tabs.onUpdated.removeListener(upd); ext.tabs.onRemoved.removeListener(rem); clearTimeout(t); };
+      const upd = (id, info, tab) => {
+        const u = info.url || (tab && tab.url) || '';
+        if (id === tabId && u.startsWith(REDIRECT)) { done(); ext.tabs.remove(id).catch(() => {}); res(u); }
+      };
+      const rem = (id) => { if (id === tabId) { done(); rej(new Error('окно входа закрыто')); } };
+      const t = setTimeout(() => { done(); rej(new Error('не дождался входа')); }, 10 * 60e3);
+      ext.tabs.onUpdated.addListener(upd);
+      ext.tabs.onRemoved.addListener(rem);
+    });
+  }
+  login.onclick = async () => {
+    login.disabled = true; status.textContent = 'жду вход в Spotify (вкладка откроется рядом)…';
+    try {
+      const S = await FZ.getSettings();
+      const cid = (S.spotifyClientId || '').trim();
+      if (!cid) throw new Error('нет Client ID');
+      const verifier = b64url(crypto.getRandomValues(new Uint8Array(64)));
+      const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+      const url = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({ client_id: cid, response_type: 'code', redirect_uri: REDIRECT, code_challenge_method: 'S256', code_challenge: challenge, scope: SCOPES, show_dialog: 'true' });
+      const tab = await ext.tabs.create({ url, active: true });
+      const back = new URL(await waitRedirect(tab.id));
+      const code = back.searchParams.get('code');
+      if (!code) throw new Error(back.searchParams.get('error') || 'вход отменён');
+      const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT, client_id: cid, code_verifier: verifier }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error_description || j.error || 'HTTP ' + r.status);
+      await ext.storage.local.set({ spotifyAuth: { access: j.access_token, refresh: j.refresh_token, exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000, cid } });
+      refresh();
+    } catch (e) {
+      status.textContent = 'ошибка: ' + why(String((e && e.message) || e));
+    } finally { login.disabled = false; }
+  };
+  logout.onclick = () => ext.runtime.sendMessage({ type: 'sp:logout' }).then(refresh);
+  refresh();
+})();
 
 /* ---------- Свойства текущих обоев Wallpaper Engine (часы, дата, слайдеры…) ----------
    Значения храним в настройках weUser[название обоев] — сами обои (большие файлы) не перезаписываем. */
