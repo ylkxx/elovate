@@ -70,6 +70,17 @@
       await ext.storage.local.set({ session: ss });
 
       const today = rows.filter((r) => r.ts && r.ts >= startOfDay());
+      // ±Elo сегодняшних матчей из истории Elo (виджет мог впервые открыться уже после игр — тогда
+      // «на начало дня» не знаем, и без истории было бы ±0)
+      if (today.length && (ss.histFor !== today[0].id || (today.some((r) => ss.deltas[r.id] == null) && Date.now() - (ss.histAt || 0) > 5 * 60e3))) {
+        try {
+          const hd = await FZ.eloDeltas(meId, rows.slice(0, 20), elo);
+          for (const r of today) if (hd.has(r.id) && ss.deltas[r.id] !== hd.get(r.id)) ss.deltas[r.id] = hd.get(r.id);
+          ss.histFor = today[0].id;
+          ss.histAt = Date.now();
+          await ext.storage.local.set({ session: ss });
+        } catch (e) { /* остаётся как было */ }
+      }
       lastData = { ss, elo, level: g.skill_level, today };
       render();
     } catch (e) {
@@ -86,7 +97,11 @@
     const w = today.filter((r) => r.win).length, l = today.length - w;
     const k = today.reduce((a, r) => a + (r.k || 0), 0), d = today.reduce((a, r) => a + (r.d || 0), 0);
     const kd = d ? k / d : null;
-    const dElo = elo != null && ss.startElo != null ? elo - ss.startElo : null;
+    // все сегодняшние матчи с известной разницей — считаем по ним (точнее, чем «текущий − первый заход за день»)
+    const known = today.length && today.every((r) => ss.deltas[r.id] != null);
+    const sum = known ? today.reduce((a, r) => a + ss.deltas[r.id], 0) : null;
+    const dElo = sum != null ? sum : elo != null && ss.startElo != null ? elo - ss.startElo : null;
+    const startShown = sum != null && elo != null ? elo - sum : ss.startElo;
     const html = `<div class="fz-root fz-session ${open ? 'fz-open' : ''}">
       <div class="fz-ss-bar" title="Elovate: сегодня (Elo — с первого захода за день). Перетащи, чтобы сдвинуть">
         <span class="fz-ss-logo">${FZ.brandSvg(22)}</span>
@@ -107,7 +122,7 @@
             <span class="${FZ.kdClass(r.kd)}">${FZ.num(r.kd)}</span>
             <span class="${de != null ? deltaCls(de) : 'fz-muted'}">${de != null ? signed(de) : '·'}</span></a>`;
         }).join('') : '<div class="fz-muted fz-ss-empty">Сегодня ещё не играл — удачи!</div>'}
-        <div class="fz-ss-foot fz-muted">Elo на начало: ${ss.startElo ?? '—'} → сейчас ${elo ?? '—'}</div>
+        <div class="fz-ss-foot fz-muted">Elo на начало: ${startShown ?? '—'} → сейчас ${elo ?? '—'}</div>
       </div>
     </div>`;
     const node = FZ.h(html);
@@ -164,6 +179,7 @@
   }
 
   /* Сводка после матча */
+  const tone = (v, good, bad) => (v == null ? '' : v >= good ? 'fz-good' : v < bad ? 'fz-bad' : '');
   function showRecap(r, delta, from, to) {
     const lvlFrom = FZ.levelFromElo(from), lvlTo = FZ.levelFromElo(to);
     const lvlMsg = lvlTo > lvlFrom ? `<div class="fz-rc-lvl fz-good">${FZ.lvl(lvlTo, 26)} Новый уровень ${lvlTo}!</div>`
@@ -173,11 +189,11 @@
       <div class="fz-rc-top"><b>${r.win ? 'ПОБЕДА' : 'ПОРАЖЕНИЕ'}</b><span>${FZ.esc(FZ.mapName(r.map))} · ${FZ.esc(r.score)}</span>
         <span class="fz-rc-elo ${deltaCls(delta)}">${signed(delta)} Elo</span></div>
       <div class="fz-rc-grid">
-        <div><em>K/D/A</em><b>${r.k ?? '-'}/${r.d ?? '-'}/${r.a ?? '-'}</b></div>
-        <div><em>K/D</em><b class="${FZ.kdClass(r.kd)}">${FZ.num(r.kd)}</b></div>
-        <div><em>ADR</em><b>${FZ.num(r.adr, 1)}</b></div>
-        <div><em>HS</em><b>${FZ.pct(r.hs)}</b></div>
-        <div><em>Rating~</em><b>${FZ.num(r.rating)}</b></div>
+        <div class="fz-pc-t"><b>${r.k ?? '-'}/${r.d ?? '-'}/${r.a ?? '-'}</b><em>K/D/A</em></div>
+        <div class="fz-pc-t ${tone(r.kd, 1.15, 0.9)}"><b>${FZ.num(r.kd)}</b><em>K/D</em></div>
+        <div class="fz-pc-t ${tone(r.adr, 85, 68)}"><b>${FZ.num(r.adr, 1)}</b><em>ADR</em></div>
+        <div class="fz-pc-t"><b>${FZ.pct(r.hs)}</b><em>HS</em></div>
+        <div class="fz-pc-t ${tone(r.rating, 1.1, 0.9)}"><b>${FZ.num(r.rating)}</b><em>Рейтинг~</em></div>
       </div>
       ${lvlMsg}
       <div class="fz-rc-foot fz-muted">${from} → <b>${to}</b>${next ? ` · до ${next.level} lvl: ${next.need}` : ''}</div>

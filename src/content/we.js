@@ -1428,7 +1428,6 @@ void main(){ vec4 t = texture2D(tx, vuv); gl_FragColor = vec4(t.rgb * vc.rgb, t.
         weProgCache.set(key, r);
         return r;
       }
-      const fsBuf = gl.createBuffer(); // полноэкранный квад: x y | s t
       const passVS = `attribute vec2 p; attribute vec2 st; varying vec2 v; void main(){ v = st; gl_Position = vec4(p, 0.0, 1.0); }`;
       const passFS = `precision mediump float; varying vec2 v; uniform sampler2D tx; uniform vec4 uvr; void main(){ gl_FragColor = texture2D(tx, vec2(mix(uvr.x, uvr.z, v.x), mix(uvr.y, uvr.w, v.y))); }`;
       const BP = prog(passVS, passFS);

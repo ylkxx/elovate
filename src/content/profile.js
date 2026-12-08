@@ -108,24 +108,7 @@
     // разница Elo по матчам: Elo после матча минус Elo после предыдущего
     async loadElo(p) {
       try {
-        const d = new Map();
-        // 1) stats API (Elo после каждого матча)
-        const r = await FZ.ext.runtime.sendMessage({ type: 'eloHist', id: p.id, size: 60 }).catch(() => null);
-        const a = ((r && r.items) || []).filter((x) => Number.isFinite(x.elo)).sort((x, y) => y.ts - x.ts);
-        for (let i = 0; i < a.length - 1; i++) d.set(a[i].id, a[i].elo - a[i + 1].elo);
-        // 2) запасной путь: Elo на начало матча из комнаты матча; разница = начало следующего − начало этого,
-        //    для самого свежего — текущий Elo − начало
-        const rows = (p.rows || []).slice().sort((x, y) => (y.ts || 0) - (x.ts || 0));
-        const miss = rows.filter((m) => !d.has(m.id)).map((m) => m.id);
-        if (miss.length) {
-          const me = await FZ.ext.runtime.sendMessage({ type: 'matchElo', ids: rows.slice(0, 40).map((m) => m.id), pid: p.id }).catch(() => null);
-          const pre = (me && me.elo) || {};
-          rows.forEach((m, i) => {
-            if (d.has(m.id) || !Number.isFinite(pre[m.id])) return;
-            const after = i === 0 ? p.elo : pre[rows[i - 1].id];
-            if (Number.isFinite(after)) d.set(m.id, after - pre[m.id]);
-          });
-        }
+        const d = await FZ.eloDeltas(p.id, p.rows, p.elo);
         if (!this.alive || this.player !== p || !d.size) return;
         p.eloDelta = d;
         this.rerenderMain();
@@ -364,7 +347,7 @@
       const r = FZ.summarize(rows) || {};
       const w = rows.filter((x) => x.win).length, l = rows.length - w;
       const rc = r.rating == null ? '' : r.rating >= 1.1 ? 'fz-good' : r.rating < 0.9 ? 'fz-bad' : '';
-      const kpi = (label, val, cls = '', extra = '') => `<div class="fz-ps-kpi ${cls}"><span>${label}</span><b>${val}</b>${extra}</div>`;
+      const kpi = (label, val, cls = '', extra = '') => `<div class="fz-ps-kpi ${cls}"><b>${val}</b><span>${label}</span>${extra}</div>`; // как плитки матчрума: число, под ним подпись
       const flags = FZ.smurfFlags(p);
       const maps = mapsOf(rows).slice(0, 6);
       const sum = (k) => rows.reduce((a, x) => a + (x[k] || 0), 0);
@@ -434,7 +417,9 @@
       if (!root || !this.player) return;
       const main = root.querySelector('.fz-ps-main');
       if (main) main.replaceWith(FZ.h(this.statsHtml(this.player)));
-      for (const seg of document.querySelectorAll('.fz-ps-seg[data-seg]')) FZ.setHTML(seg, this.segHtml());
+      // панель может быть ещё не вставлена в страницу (ждём карточку сезона) — обновляем и её, и панель справа
+      const segs = new Set([...(this.block ? this.block.querySelectorAll('.fz-ps-seg[data-seg]') : []), ...document.querySelectorAll('.fz-ps-seg[data-seg]')]);
+      for (const seg of segs) FZ.setHTML(seg, this.segHtml());
     },
     async loadParties(p) {
       const ids = (p.rows || []).map((r) => r.id).filter(Boolean);

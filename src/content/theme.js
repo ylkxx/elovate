@@ -812,10 +812,29 @@
     const a = FZ.hexToRgb(t.accent);
     const props = ['color', 'background-color', 'fill', 'stroke',
       'border-top-color', 'border-bottom-color', 'border-left-color', 'border-right-color'];
+    let bgHit = false, textHit = false;
     for (const p of props) {
       const c = FZ.parseRgb(cs.getPropertyValue(p));
-      if (c && c.a > 0.25 && isOrange(c) && !isLevelColor(c)) setP(el, p, `rgba(${a.r},${a.g},${a.b},${c.a})`);
+      if (c && c.a > 0.25 && isOrange(c) && !isLevelColor(c)) {
+        setP(el, p, `rgba(${a.r},${a.g},${a.b},${c.a})`);
+        if (p === 'background-color' && c.a > 0.6) bgHit = true;
+        if (p === 'color') textHit = true;
+      }
     }
+    // кнопка залита светлым акцентом (бирюза, лайм, жёлтый) — белый текст на ней не читается: делаем тёмный
+    const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    const L = 0.2126 * lin(a.r) + 0.7152 * lin(a.g) + 0.0722 * lin(a.b);
+    if (bgHit && (L + 0.05) / 0.05 > 1.05 / (L + 0.05)) { // чёрный текст контрастнее белого (WCAG)
+      const r = el.getBoundingClientRect();
+      if (r.width < 700 && r.height < 90) { // кнопки и плашки, не целые блоки
+        for (const x of [el, ...el.querySelectorAll('*')]) {
+          const tc = FZ.parseRgb(getComputedStyle(x).color);
+          if (tc && FZ.lum(tc) > 0.6) setP(x, 'color', '#0c0e10');
+        }
+      }
+    }
+    // текст цвета акента поверх яркого фона/обоев теряется — лёгкая тёмная обводка
+    if (textHit && !bgHit) setP(el, 'text-shadow', '0 1px 2px rgba(0,0,0,.65), 0 0 1px rgba(0,0,0,.5)');
   }
 
   function processEl(el) {
@@ -888,6 +907,24 @@
       }
     }
     if (acc) recolorAccent(el, cs);
+    if (S.bgEnabled) outlineButton(el, tag, cs);
+  }
+
+  /* Кнопки FACEIT «контуром» (прозрачный фон + тонкая серая рамка: «Друзья», вкладки, фильтры) на обоях
+     теряются — даём тёмную полупрозрачную подложку и рамку поярче. Заливные кнопки не трогаем. */
+  function outlineButton(el, tag, cs) {
+    if (tag !== 'button' && tag !== 'a' && el.getAttribute('role') !== 'button' && el.getAttribute('role') !== 'tab') return;
+    if (parseFloat(cs.borderTopWidth) < 0.5 || cs.borderTopStyle === 'none') return; // при масштабе FACEIT рамка бывает 0.9px
+    const bg = FZ.parseRgb(cs.backgroundColor);
+    if (bg && bg.a > 0.35) return;
+    const r = el.getBoundingClientRect();
+    if (r.height < 22 || r.height > 64 || r.width > 520 || !(el.textContent || '').trim()) return;
+    setP(el, 'background-color', 'rgba(var(--fz-bg-rgb), .72)');
+    const bc = FZ.parseRgb(cs.borderTopColor);
+    // серую рамку — светлее; прозрачную (неактивные вкладки) — едва заметной; акцентную и белую (выбранная вкладка) не трогаем
+    if (bc && bc.a < 0.1) setP(el, 'border-color', 'rgba(255,255,255,.12)');
+    else if (bc && !isOrange(bc) && FZ.lum(bc) < 0.55) setP(el, 'border-color', 'rgba(255,255,255,.28)');
+    setP(el, 'backdrop-filter', 'blur(8px)');
   }
 
   function runPass() {
@@ -922,6 +959,8 @@
     }
   }
   FZ.rescan = () => queue([document.body]);
+  /* перекрасить один элемент заново (например, шапке матча убрали арт — теперь ей положено стекло) */
+  FZ.restyle = (el) => { if (el && el.nodeType === 1) { el.__fzGen = -1; queue([el]); } };
   /* Полная перепроверка: элементы, которые обработали слишком рано (стили FACEIT ещё не
      догрузились), иначе так и остались бы непрозрачными до ручной смены настроек. Уже
      перекрашенные элементы проход не трогает — их фон больше не «тёмный непрозрачный». */

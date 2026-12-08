@@ -236,8 +236,8 @@ html.fz-bg-paused #fz-bg .fz-preset, html.fz-bg-paused #fz-bg .fz-preset * { ani
 
 /* пати */
 .fz-party { color: #fff !important; }
-.fz-party-0 { background: rgba(77,163,255,.35) !important; } .fz-party-1 { background: rgba(255,61,242,.32) !important; }
-.fz-party-2 { background: rgba(57,255,122,.28) !important; } .fz-party-3 { background: rgba(255,200,0,.32) !important; }
+.fz-party-0 { background: color-mix(in srgb, var(--fz-p0) 40%, transparent) !important; } .fz-party-1 { background: color-mix(in srgb, var(--fz-p1) 40%, transparent) !important; }
+.fz-party-2 { background: color-mix(in srgb, var(--fz-p2) 40%, transparent) !important; } .fz-party-3 { background: color-mix(in srgb, var(--fz-p3) 40%, transparent) !important; }
 
 /* ---------- Сессия дня ---------- */
 .fz-session { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 2147482999; font: 12.5px/1.3 Inter, "Segoe UI", Roboto, Arial, sans-serif;
@@ -270,7 +270,7 @@ html.fz-bg-paused #fz-bg .fz-preset, html.fz-bg-paused #fz-bg .fz-preset * { ani
 .fz-rc-win .fz-rc-top b { color: var(--fz-good); } .fz-rc-loss .fz-rc-top b { color: var(--fz-bad); }
 .fz-rc-elo { margin-left: auto; font-size: 18px; font-weight: 900; }
 .fz-rc-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 10px; }
-.fz-rc-grid div { display: flex; flex-direction: column; } .fz-rc-grid em { font-style: normal; font-size: 10px; color: var(--fz-muted); } .fz-rc-grid b { font-size: 14px; }
+
 .fz-rc-lvl { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 900; font-size: 14px; animation: fz-pop .6s ease; }
 @keyframes fz-pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: none; opacity: 1; } }
 .fz-rc-foot { margin-top: 8px; font-size: 11.5px; }
@@ -576,12 +576,12 @@ html.fz-glass .fz-ps:not(.fz-ps-drawer) { background-image: linear-gradient(rgba
 .fz-ps-flag { padding: 8px 12px; border-radius: 12px; background: rgba(242,193,78,.1); color: var(--fz-mid); font-weight: 600; font-size: 12px; }
 .fz-ps-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .fz-ps-kpi { position: relative; padding: 12px 12px 11px; border-radius: 14px; background: var(--ps-tile); border: 1px solid var(--ps-line); min-width: 0; }
-.fz-ps-kpi span { display: block; font: 500 9.5px/1 'Elovate Mono', ui-monospace, monospace; text-transform: uppercase; letter-spacing: .1em; color: var(--fz-muted-hi, var(--fz-muted)); }
-.fz-ps-kpi b { display: block; margin-top: 10px; font: 600 22px/1 'Elovate Display', Inter, sans-serif; letter-spacing: -.03em; color: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fz-ps-kpi span { display: block; margin-top: 9px; font: 500 9.5px/1 'Elovate Mono', ui-monospace, monospace; text-transform: uppercase; letter-spacing: .1em; color: var(--fz-muted-hi, var(--fz-muted)); }
+.fz-ps-kpi b { display: block; margin-top: 0; font: 600 22px/1 'Elovate Display', Inter, sans-serif; letter-spacing: -.03em; color: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fz-ps-kpi b em { font-style: normal; opacity: .4; margin: 0 2px; }
 .fz-ps-kpi.fz-good b, .fz-ps-kpi.fz-bad b, .fz-ps-kpi.fz-mid b { color: inherit; }
 .fz-ps-form { position: absolute; top: 11px; right: 11px; display: flex; gap: 3px; }
-.fz-ps-form i { width: 5px; height: 5px; border-radius: 50%; background: var(--fz-bad); }
+.fz-ps-form i { width: 7px; height: 3px; border-radius: 2px; background: var(--fz-bad); } /* форма — чёрточками, как в матчруме */
 .fz-ps-form i.w { background: var(--fz-good); }
 
 .fz-ps-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -647,7 +647,7 @@ html.fz-glass .fz-ps:not(.fz-ps-drawer) { background-image: linear-gradient(rgba
 .fz-native-hidden { display: none !important; }
 /* второй ряд — средние за матч, компактнее */
 .fz-ps-avg .fz-ps-kpi { padding: 10px 12px; background: transparent; }
-.fz-ps-avg .fz-ps-kpi b { margin-top: 8px; font-size: 17px; }
+.fz-ps-avg .fz-ps-kpi b { margin-top: 0; font-size: 17px; }
 .fz-ps-avg .fz-ps-kpi b em { opacity: .55; margin-left: 3px; font-size: 12px; }
 .fz-ps-kpi > i { display: block; margin-top: 5px; font: 500 9.5px/1 'Elovate Mono', ui-monospace, monospace; font-style: normal; color: var(--fz-muted-hi, var(--fz-muted)); opacity: .8; }
 .fz-ps-avg .fz-ps-kpi.fz-good b, .fz-ps-avg .fz-ps-kpi.fz-bad b { color: inherit; }
@@ -673,13 +673,211 @@ html.fz-glass .fz-ps:not(.fz-ps-drawer) { background-image: linear-gradient(rgba
 .fz-side-bar { display: block; height: 4px; border-radius: 4px; background: rgba(255,255,255,.07); overflow: hidden; }
 .fz-side-bar i { display: block; height: 100%; border-radius: 4px; background: var(--fz-accent); }
 
-/* «Поиск матча»: тёмная капсула, за текстом — «дышащая» точечная сфера на всю плашку (канвас .fz-mmq-orb) */
-[data-fz-mmq] { position: relative !important; overflow: hidden !important; isolation: isolate;
-  background: rgba(14, 14, 15, .92) !important; border: 1px solid rgba(255, 255, 255, .1) !important;
-  backdrop-filter: blur(10px); box-shadow: 0 6px 28px rgba(0,0,0,.45) !important; }
-[data-fz-mmq] > *:not(.fz-mmq-orb) { position: relative; z-index: 1; background: transparent !important; box-shadow: none !important; }
-[data-fz-mmq] > *::before, [data-fz-mmq] > *::after { background: none !important; }
-[data-fz-mmq] > .fz-mmq-orb { position: absolute !important; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+/* «Поиск матча»: чёрная капсула, за текстом — «дышащая» точечная сфера (канвас .fz-mmq-orb).
+   Вёрстку FACEIT не трогаем (никаких position/overflow у плашки и детей — иначе «×» и текст разъезжаются):
+   isolation даёт плашке свой слой, канвас с z-index −1 рисуется над её фоном, но под текстом.
+   Синий у FACEIT бывает и на псевдоэлементах, и на вложенных слоях — гасим всё внутри. */
+[data-fz-mmq] { isolation: isolate !important; background: rgba(12, 12, 13, .94) !important; background-image: none !important;
+  border-color: rgba(255, 255, 255, .1) !important; box-shadow: 0 6px 28px rgba(0, 0, 0, .45) !important; }
+[data-fz-mmq]::before, [data-fz-mmq]::after, [data-fz-mmq] *::before, [data-fz-mmq] *::after { background: none !important; box-shadow: none !important; }
+[data-fz-mmq] *:not(.fz-mmq-orb) { background-color: transparent !important; background-image: none !important; box-shadow: none !important; }
+.fz-mmq-orb { position: absolute !important; z-index: -1 !important; pointer-events: none; display: block; }
 [data-fz-mmq-x] { background: rgba(14, 14, 15, .92) !important; border: 1px solid rgba(255, 255, 255, .1) !important; color: #e8efe9 !important; box-shadow: none !important; }
 
 [data-fz-gone] { display: none !important; }
+
+/* ===== черновик: мини-плеер Spotify ===== */
+.fz-sp { position: fixed; left: 18px; bottom: 72px; z-index: 2147483000; display: flex; align-items: center; gap: 10px; width: 330px; padding: 8px 10px 8px 8px;
+  border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(var(--fz-bg-rgb, 16,16,18), .82); backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: 0 10px 34px rgba(0,0,0,.4); color: var(--fz-text, #f2f3f5); font: 12px/1.25 'Elovate Sans', Inter, sans-serif; cursor: grab; user-select: none; }
+.fz-sp:active { cursor: grabbing; }
+.fz-sp-art { width: 48px; height: 48px; border-radius: 9px; flex: none; background: rgba(255,255,255,.06) center/cover no-repeat; pointer-events: none; }
+.fz-sp-paused .fz-sp-art { filter: grayscale(.5) brightness(.8); }
+.fz-sp-mid { flex: 1; min-width: 0; }
+.fz-sp-t { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fz-sp-a { display: block; opacity: .6; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fz-sp-bar { position: relative; height: 4px; margin-top: 6px; border-radius: 4px; background: rgba(255,255,255,.12); cursor: pointer; }
+.fz-sp-bar::before { content: ''; position: absolute; inset: -5px 0; }
+.fz-sp-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #1ed760; }
+.fz-sp-time { display: flex; justify-content: space-between; margin-top: 3px; font: 500 9.5px/1 'Elovate Mono', ui-monospace, monospace; opacity: .55; }
+.fz-sp-btns { display: flex; align-items: center; gap: 2px; flex: none; }
+.fz-sp-btns button { width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; opacity: .8; }
+.fz-sp-btns button:hover { opacity: 1; background: rgba(255,255,255,.08); }
+.fz-sp-btns svg { width: 15px; height: 15px; fill: currentColor; }
+.fz-sp-btns .fz-sp-main { width: 34px; height: 34px; background: #fff; color: #000; opacity: 1; }
+.fz-sp-btns .fz-sp-main:hover { background: #fff; transform: scale(1.06); }
+
+/* ===== черновик: «чаттерсы» ===== */
+html.fz-chat-scan [class*="FriendsMenu__MenuContainer"], html.fz-chat-scan *:has(> [class*="FriendsMenu__MenuContainer"]),
+html.fz-chat-scan [class*="friendsHolder"] { opacity: 0 !important; pointer-events: none !important; }
+.fz-ch-offer { position: fixed; right: 18px; bottom: 72px; z-index: 2147483000; display: flex; align-items: center; gap: 10px; padding: 9px 10px 9px 9px; border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.08); background: rgba(var(--fz-bg-rgb, 16,16,18), .86); backdrop-filter: blur(16px); box-shadow: 0 10px 34px rgba(0,0,0,.4);
+  color: var(--fz-text, #f2f3f5); font: 12px/1.2 'Elovate Sans', Inter, sans-serif; animation: fz-ch-in .35s cubic-bezier(.2,.9,.3,1.3); }
+.fz-ch-offer b { display: block; font-weight: 700; } .fz-ch-offer small { color: #3ddc84; font-size: 10.5px; }
+.fz-ch-oa { width: 34px; height: 34px; border-radius: 9px; background: rgba(255,255,255,.1) center/cover; display: grid; place-items: center; font-weight: 800; }
+.fz-ch-offer button { border: 0; border-radius: 8px; padding: 7px 11px; font: 700 12px/1 inherit; cursor: pointer; color: #fff; background: var(--fz-accent, #ff5500); }
+.fz-ch-offer button[data-a="x"] { padding: 7px 8px; background: rgba(255,255,255,.08); }
+@keyframes fz-ch-in { from { transform: translateY(14px); opacity: 0; } }
+.fz-chatters { position: fixed; left: 0; right: 0; bottom: 0; height: 0; z-index: 2147482000; pointer-events: none; }
+.fz-ch { position: absolute; left: 0; bottom: 4px; width: 52px; display: flex; flex-direction: column; align-items: center; pointer-events: auto; cursor: crosshair; will-change: transform; }
+.fz-ch-name { margin-bottom: 2px; padding: 1px 5px; border-radius: 4px; background: rgba(0,0,0,.55); color: #fff; font: 700 10px/1.2 'Elovate Mono', ui-monospace, monospace; white-space: nowrap; text-shadow: 0 1px 0 #000; }
+.fz-ch-head { width: 30px; height: 30px; border-radius: 8px; background: hsl(var(--h) 60% 55%) center/cover; border: 2px solid hsl(var(--h) 70% 70%); image-rendering: pixelated;
+  display: grid; place-items: center; color: #fff; font: 800 12px/1 'Elovate Display', Inter, sans-serif; box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.fz-ch-body { position: relative; width: 16px; height: 9px; margin-top: -1px; background: hsl(var(--h) 55% 40%); border-radius: 2px 2px 0 0; }
+.fz-ch-body i { position: absolute; bottom: -5px; width: 5px; height: 5px; background: hsl(var(--h) 40% 25%); }
+.fz-ch-body i:first-child { left: 1px; } .fz-ch-body i:last-child { right: 1px; }
+.fz-ch-walk .fz-ch-body i:first-child { animation: fz-ch-leg .32s steps(2) infinite; }
+.fz-ch-walk .fz-ch-body i:last-child { animation: fz-ch-leg .32s steps(2) infinite reverse; }
+.fz-ch-walk .fz-ch-head { animation: fz-ch-bob .32s steps(2) infinite; }
+.fz-ch-left .fz-ch-body { transform: scaleX(-1); }
+.fz-ch:hover .fz-ch-head { outline: 2px solid #fff; outline-offset: 1px; }
+.fz-ch-caught { animation: fz-ch-catch .7s ease-out forwards; }
+@keyframes fz-ch-leg { 50% { transform: translateY(-2px); } }
+@keyframes fz-ch-bob { 50% { translate: 0 -1px; } }
+@keyframes fz-ch-catch { 30% { scale: 1.4; } 100% { scale: .2; opacity: 0; translate: 0 -40px; } }
+
+/* «аимлабс»: шарики с аватаркой летают вокруг карточек */
+.fz-chatters.fz-ch-aimmode { top: 0; height: auto; }
+.fz-ch-ball { top: 0; bottom: auto; width: 54px; cursor: crosshair; }
+.fz-ch-ball .fz-ch-head { width: 46px; height: 46px; border-radius: 50%; border: 2px solid hsl(var(--h) 80% 65%);
+  box-shadow: 0 0 0 3px rgba(0,0,0,.35), 0 0 18px hsl(var(--h) 90% 60% / .55); font-size: 18px; }
+.fz-ch-ball .fz-ch-name { margin: 3px 0 0; font-size: 9px; opacity: .85; }
+.fz-ch-ball:hover .fz-ch-head { outline: none; box-shadow: 0 0 0 3px #fff, 0 0 22px hsl(var(--h) 90% 60% / .8); }
+.fz-ch-ball.fz-ch-caught { animation: fz-ch-pop .45s ease-out forwards; }
+@keyframes fz-ch-pop { 40% { scale: 1.35; } 100% { scale: 1.8; opacity: 0; } }
+
+/* Шапка матчрума: без арта карты (остаются команды, счёт, карта, сервер) */
+[data-fz-mhead] { background-image: none !important; }
+.fz-mhx { display: inline-flex; align-items: center; gap: 10px; font: 500 12px/1.2 var(--fz-font, inherit); color: var(--fz-muted-hi, #cfcfd4); white-space: nowrap; }
+.fz-mhx-srv { opacity: .9; }
+:root { --fz-comp: #7aa7ff; }
+@supports (color: hsl(from red h s l)) { :root { --fz-comp: hsl(from var(--fz-accent, #ff5500) calc(h + 180) max(s, 65) max(l, 62)); } }
+/* кнопка Stratify: тёмная подложка + дополнительный к акценту цвет — видно и на светлых обоях, и на цвете акцента */
+.fz-mhx-strat { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; text-decoration: none !important; font-weight: 700;
+  color: #fff !important; background: rgba(10, 10, 12, .72); border: 1px solid var(--fz-comp);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 2px 10px rgba(0,0,0,.35); transition: background .15s, transform .15s; }
+.fz-mhx-strat:hover { background: color-mix(in srgb, var(--fz-comp) 30%, rgba(10,10,12,.8)); }
+.fz-mhx-strat svg { color: var(--fz-comp); flex: none; }
+
+/* Античит: плашку прячем, на карточке — стеклянный кружок со щитком и мягкой пульсацией */
+[data-fz-acx] { display: none !important; }
+[data-fz-ach] { position: relative; }
+.fz-acb { position: absolute; top: 7px; right: 7px; z-index: 3; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  color: rgb(232, 112, 114); background: rgba(var(--fz-bg-rgb, 18, 16, 20), .55); border: 1px solid rgba(232, 112, 114, .55);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2); backdrop-filter: blur(8px) saturate(1.2);
+  cursor: help; pointer-events: auto; }
+.fz-acb.fz-acb-click { cursor: pointer; }
+[data-fz-acw] { display: none !important; }
+.fz-acb svg { width: 17px !important; height: 17px !important; display: block; position: relative; z-index: 1; animation: fz-acb-beat 1.8s ease-in-out infinite; }
+.fz-acb::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 1.5px solid rgba(232, 112, 114, .7); animation: fz-acb-ring 1.8s ease-out infinite; pointer-events: none; }
+@keyframes fz-acb-ring { 0% { transform: scale(1); opacity: .75; } 70%, 100% { transform: scale(1.75); opacity: 0; } }
+@keyframes fz-acb-beat { 0%, 100% { transform: scale(1); opacity: .85; } 50% { transform: scale(1.12); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fz-acb svg, .fz-acb::after { animation: none; } }
+
+/* Пати: цвета от темы — акцент и два контрастных к нему оттенка (±120°), четвёртая — второй акцент */
+:root { --fz-p0: var(--fz-accent, #ff5500); --fz-p1: #3fa9ff; --fz-p2: #3ddc84; --fz-p3: var(--fz-accent2, #c86bff); }
+@supports (color: hsl(from red h s l)) {
+  :root { --fz-p1: hsl(from var(--fz-accent, #ff5500) calc(h + 120) max(s, 70) max(l, 58)); --fz-p2: hsl(from var(--fz-accent, #ff5500) calc(h + 240) max(s, 70) max(l, 58)); }
+}
+/* своя скобка пати вместо родной (родная рвётся о наши полоски) */
+[data-fz-br] { position: relative !important; padding-left: 14px !important; } /* место под скобку: у правой колонки слева нет поля */
+[data-fz-br] [class*="RosterParty__Party"]::before, [data-fz-br] [class*="RosterParty__Party"]::after { display: none !important; }
+.fz-br { position: absolute; width: 2px; border-radius: 2px; background: var(--fz-pc); pointer-events: none; z-index: 2;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--fz-pc) 45%, transparent); }
+.fz-br i { position: absolute; left: 0; width: 9px; height: 2px; margin-top: -1px; border-radius: 2px; background: var(--fz-pc); }
+.fz-br-0 { --fz-pc: var(--fz-p0); } .fz-br-1 { --fz-pc: var(--fz-p1); } .fz-br-2 { --fz-pc: var(--fz-p2); } .fz-br-3 { --fz-pc: var(--fz-p3); }
+/* сортировка: блок пати становится колонкой, чтобы работал order */
+[data-fz-flexcol] { display: flex !important; flex-direction: column !important; }
+
+/* ===== Вид «Карточки»: статистика внутри карточки игрока ===== */
+[data-fz-hide] { display: none !important; }
+.fz-pcard { font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif; color: var(--fz-text); display: grid; grid-template-columns: 54px 1fr; gap: 6px 8px;
+  padding: 8px 10px 7px; margin: 0 0 10px; border-radius: 0 0 12px 12px; border: 1px solid rgba(255,255,255,.06); border-top: 0;
+  background: rgba(var(--fz-bg-rgb), .9) !important; backdrop-filter: blur(18px) saturate(1.2) !important; }
+html.fz-glass .fz-pcard { background-image: linear-gradient(rgba(var(--fz-bg-rgb), .72), rgba(var(--fz-bg-rgb), .72)), var(--fz-glass-img) !important;
+  background-attachment: scroll, fixed !important; background-size: auto, 100% 100% !important; background-repeat: no-repeat !important; }
+.fz-pc-side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+.fz-pc-side b { font-size: 11px; font-weight: 800; color: var(--fz-muted-hi); }
+.fz-pc-form { display: flex; gap: 2px; }
+.fz-pc-form i { width: 7px; height: 3px; border-radius: 2px; background: var(--fz-bad); }
+.fz-pc-form i.fz-w { background: var(--fz-good); }
+.fz-pc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+.fz-pc-t { padding: 4px 7px 3px; border-radius: 6px; background: rgba(255,255,255,.045); min-width: 0; }
+.fz-pc-t b { display: block; font-size: 13px; font-weight: 800; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fz-text); }
+.fz-pc-t em { display: block; font-style: normal; font-size: 8.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--fz-muted-hi); }
+.fz-pc-t.fz-good { background: color-mix(in srgb, var(--fz-good) 15%, transparent); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--fz-good) 55%, transparent); }
+.fz-pc-t.fz-bad { background: color-mix(in srgb, var(--fz-bad) 14%, transparent); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--fz-bad) 50%, transparent); }
+.fz-pc-t.fz-good b { color: var(--fz-good); } .fz-pc-t.fz-bad b { color: var(--fz-bad); }
+.fz-pc-t.fz-good, .fz-pc-t.fz-bad { color: inherit !important; }
+.fz-pc-t.fz-good em, .fz-pc-t.fz-bad em { color: var(--fz-muted-hi) !important; }
+.fz-up { font-style: normal; font-size: 8px; color: var(--fz-good); margin-left: 2px; vertical-align: 2px; }
+.fz-dn { font-style: normal; font-size: 8px; color: var(--fz-bad); margin-left: 2px; vertical-align: 2px; }
+.fz-pc-foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; overflow: hidden; height: 18px; font-size: 10.5px; color: var(--fz-muted-hi); padding-top: 2px; }
+/* одна строка — карточки всегда одной высоты; меткам что не влезло — обрезаются, а не переносятся */
+.fz-pc-foot .fz-ps-tags { flex-wrap: nowrap; flex: none; }
+.fz-pc-foot .fz-ps-tags .fz-tag { flex: none; }
+.fz-pc-map { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.fz-pc-map svg { opacity: .7; }
+.fz-pc-foot .fz-ps-tags { margin-left: auto; }
+
+/* шанс по Elo — полоса «Равный матч» */
+.fz-mc-chance { margin: 0 0 10px; }
+.fz-mc-chance > div { display: flex; align-items: center; justify-content: space-between; font-size: 11px; margin-bottom: 4px; }
+.fz-mc-chance > div span { color: var(--fz-muted-hi); font-weight: 700; }
+.fz-mc-chance > div b:first-child { color: var(--fz-accent); } .fz-mc-chance > div b:last-child { color: var(--fz-p1); }
+.fz-mc-chance > i { display: block; height: 4px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--fz-accent) 0 calc(var(--a) - 1px), transparent calc(var(--a) - 1px) calc(var(--a) + 1px), var(--fz-p1) calc(var(--a) + 1px)); }
+/* радар карт */
+.fz-mc-tabs { display: inline-flex; gap: 3px; }
+.fz-mc-tab { all: unset; cursor: pointer; font: 800 10px/1 Inter, "Segoe UI", sans-serif; padding: 4px 7px; border-radius: 5px; color: var(--fz-muted-hi); background: rgba(255,255,255,.05); }
+.fz-mc-tab.on { color: var(--fz-text); background: rgba(var(--fz-accent-rgb), .35); }
+.fz-mc-sub { font-size: 10px; margin: -2px 0 2px; }
+.fz-radar { display: block; width: 100%; max-width: 330px; margin: 0 auto; overflow: visible; }
+.fz-radar text { font: 700 10px Inter, "Segoe UI", sans-serif; fill: var(--fz-muted-hi); }
+.fz-radar text.fz-rd-pick { fill: var(--fz-accent); }
+.fz-rd-ring { fill: none; stroke: rgba(255,255,255,.08); }
+.fz-rd-ax { stroke: rgba(255,255,255,.06); }
+.fz-rd-p0 { fill: color-mix(in srgb, var(--fz-accent) 22%, transparent); stroke: var(--fz-accent); stroke-width: 1.6; stroke-linejoin: round; }
+.fz-rd-p1 { fill: color-mix(in srgb, var(--fz-p1) 20%, transparent); stroke: var(--fz-p1); stroke-width: 1.6; stroke-linejoin: round; }
+.fz-rd-d0 { fill: var(--fz-accent); } .fz-rd-d1 { fill: var(--fz-p1); }
+.fz-rd-legend { display: flex; justify-content: center; gap: 14px; font-size: 10.5px; color: var(--fz-muted-hi); margin: 2px 0 6px; }
+.fz-rd-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.fz-rd-legend i { width: 10px; height: 3px; border-radius: 2px; }
+.fz-rd-k0 { background: var(--fz-accent); } .fz-rd-k1 { background: var(--fz-p1); }
+
+/* компактная полоска, когда у FACEIT в карточке есть своя строка статистики: только форма, HS, метки */
+.fz-pstrip-c { padding: 5px 10px 6px !important; }
+.fz-pstrip-c .fz-ps-top { margin: 0; }
+.fz-ps-hs { margin-left: 8px; font-size: 10.5px; color: var(--fz-muted-hi); }
+.fz-ps-hs b { color: var(--fz-text); }
+/* родная строка FACEIT — без полупрозрачности, читается на любом фоне */
+[data-fz-native], [data-fz-native] * { opacity: 1 !important; }
+[data-fz-native] { text-shadow: 0 1px 2px rgba(0,0,0,.55); }
+/* наши мелкие кнопки — контрастная рамка */
+.fz-mini-btn { border-color: color-mix(in srgb, var(--fz-comp) 55%, transparent) !important; }
+.fz-mini-btn:hover { background: color-mix(in srgb, var(--fz-comp) 22%, transparent) !important; }
+
+/* ===== Единый стиль плиток: матчрум («Карточки»), профиль, сводка после матча =====
+   число сверху (Elovate Display), подпись снизу (Elovate Mono, капс), хорошо/плохо — тон фона и полоса снизу */
+.fz-pc-t b, .fz-ps-grid b { font-family: 'Elovate Display', Inter, sans-serif !important; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.fz-pc-t em, .fz-ps-grid em { font-family: 'Elovate Mono', ui-monospace, monospace !important; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; font-size: 8.5px; }
+.fz-ps-kpi.fz-good { background: color-mix(in srgb, var(--fz-good) 13%, var(--ps-tile, transparent)); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--fz-good) 55%, transparent); }
+.fz-ps-kpi.fz-bad { background: color-mix(in srgb, var(--fz-bad) 12%, var(--ps-tile, transparent)); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--fz-bad) 50%, transparent); }
+.fz-ps-kpi.fz-mid { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--fz-mid) 45%, transparent); }
+.fz-ps-kpi.fz-good span, .fz-ps-kpi.fz-bad span, .fz-ps-kpi.fz-mid span { color: var(--fz-muted-hi) !important; }
+.fz-rc-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
+.fz-rc-grid .fz-pc-t b { font-size: 14px; }
+
+/* Боковые панели FACEIT (навигация слева, аккаунт/друзья справа) на обоях прозрачные и сливаются с фоном —
+   тёмное стекло с тонкой границей */
+html.fz-has-bg [class*="NavigationSidebarHolder"], html.fz-has-bg [class*="AccountSidebarHolder"] {
+  background: rgba(var(--fz-bg-rgb), .8) !important; -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); }
+html.fz-has-bg [class*="NavigationSidebarHolder"] { border-right: 1px solid rgba(255,255,255,.08) !important; }
+html.fz-has-bg [class*="AccountSidebarHolder"] { border-left: 1px solid rgba(255,255,255,.08) !important; }
+html.fz-has-bg [class*="NavigationSidebarHolder"] svg, html.fz-has-bg [class*="AccountSidebarHolder"] svg { filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+.fz-pc-t.fz-pc-t-sm b { font-size: 11.5px; letter-spacing: -.04em; padding-top: 1px; }
+
+/* «Статистика» матча: заголовок «Ранг» — сортировка по уровню */
+th[data-fz-rank] { cursor: pointer !important; }
+th[data-fz-rank].fz-rank-on { color: var(--fz-accent) !important; }
+th[data-fz-rank].fz-rank-on::after { content: ' ↓'; }

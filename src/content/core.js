@@ -166,8 +166,13 @@
       const s = it.stats || it;
       let ts = +s['Match Finished At'] || Date.parse(s['Updated At'] || s['Created At'] || '') || null;
       if (ts && ts < 1e12) ts *= 1000; // секунды → мс
-      const score = s['Score'] || '';
+      let score = s['Score'] || '';
       const sc = String(score).match(/(\d+)\D+(\d+)/);
+      // FACEIT отдаёт счёт как «команда 1 / команда 2» — ставим свой счёт первым (победа 13 / 6, поражение 6 / 13)
+      if (sc) {
+        const win = String(s['Result']) === '1', a = +sc[1], b = +sc[2];
+        score = (win ? a >= b : a <= b) ? `${a} / ${b}` : `${b} / ${a}`;
+      }
       const r = {
         id: s['Match Id'],
         map: FZ.normMap(s['Map']) || s['Map'],
@@ -278,6 +283,26 @@
     return p;
   };
   FZ.clearPlayerCache = () => playerCache.clear();
+  /* ±Elo по матчам: Map(matchId → разница). 1) stats API — Elo после каждого матча, разница соседних записей;
+     2) запасной путь — Elo на начало матча из комнаты: разница = начало следующего − начало этого,
+     для самого свежего — текущий Elo − начало. Общий для профиля и виджета «Сегодня». */
+  FZ.eloDeltas = async (pid, rowsIn, curElo) => {
+    const d = new Map();
+    const r = await FZ.ext.runtime.sendMessage({ type: 'eloHist', id: pid, size: 60 }).catch(() => null);
+    const a = ((r && r.items) || []).filter((x) => Number.isFinite(x.elo)).sort((x, y) => y.ts - x.ts);
+    for (let i = 0; i < a.length - 1; i++) d.set(a[i].id, a[i].elo - a[i + 1].elo);
+    const rows = (rowsIn || []).slice().sort((x, y) => (y.ts || 0) - (x.ts || 0));
+    if (rows.some((m) => !d.has(m.id))) {
+      const me = await FZ.ext.runtime.sendMessage({ type: 'matchElo', ids: rows.slice(0, 40).map((m) => m.id), pid }).catch(() => null);
+      const pre = (me && me.elo) || {};
+      rows.forEach((m, i) => {
+        if (d.has(m.id) || !Number.isFinite(pre[m.id])) return;
+        const after = i === 0 ? curElo : pre[rows[i - 1].id];
+        if (Number.isFinite(after)) d.set(m.id, after - pre[m.id]);
+      });
+    }
+    return d;
+  };
   /* размер пати каждого игрока по матчам: { matchId: { playerId: 1..5 } } (кэш в background) */
   FZ.loadParties = (ids) => FZ.ext.runtime.sendMessage({ type: 'parties', ids }).then((r) => (r && r.data) || {});
 
@@ -479,7 +504,7 @@
     const btn = findConnect();
     if (!btn) return;
     const delay = Math.max(0, +S.autoConnectDelay || 0);
-    FZ.toast(`Elovate: сервер готов — подключаюсь${delay ? ` через ${delay} с` : ''}…`, Math.max(2000, delay * 1000));
+    FZ.toast(`${FZ.t('Elovate: сервер готов — подключаюсь')}${delay ? ` ${FZ.t('через')} ${delay} ${FZ.t('сек')}` : ''}…`, Math.max(2000, delay * 1000));
     if (S.matchNotify && document.hidden) ext.runtime.sendMessage({ type: 'notify', title: FZ.t('Сервер готов'), message: FZ.t('Подключаюсь к матчу…') });
     if (S.matchSound) beep();
     connectTimer = setTimeout(() => {
@@ -517,7 +542,7 @@
     FZ.bus.addEventListener('settings', (e) => {
       const { prev, S } = e.detail;
       const keys = ['apiKey', 'myNickname', 'statsEnabled', 'statsView', 'showShared', 'recentMatches', 'profileStats', 'historyDepth',
-        'levelStyle', 'levelIconsEnabled', 'showEloGain', 'inlineBadges', 'smurfDetector', 'vetoMode', 'hideNativeStats', 'tidyProfile', 'vetoEnabled', 'vetoHideDropped'];
+        'levelStyle', 'levelIconsEnabled', 'showEloGain', 'inlineBadges', 'smurfDetector', 'vetoMode', 'hideNativeStats', 'tidyProfile', 'vetoEnabled', 'vetoHideDropped', 'mrStyle', 'partyDetect'];
       if (keys.some((k) => prev[k] !== S[k])) {
         FZ.clearPlayerCache();
         FZ.remount();

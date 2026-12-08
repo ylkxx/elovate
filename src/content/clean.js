@@ -323,8 +323,8 @@
   // «Поиск матча» — свой вид: радар с пульсацией вместо синей плашки
   // «Поиск матча…», «Ищем суперматч», «Шукаємо матч», «Searching for match» …
   const SEARCH_RE = /^((поиск|ищем|ищу|шукаємо|пошук|searching|finding|looking for)[^\n]{0,24}(матч|match)|in queue)/i;
-  /* Точечная сфера (как в референсе) на всю плашку: Фибоначчи-сфера, растянутая в эллипсоид по размеру
-     плашки, по центру за текстом; «дышит» — сжимается и расширяется, на переходах точки разлетаются шумом.
+  /* Точечная сфера (как в референсе): Фибоначчи-сфера, круглая, по центру плашки за текстом;
+     «дышит» — сжимается и расширяется, на переходах точки разлетаются шумом. Что выходит за плашку — обрезается канвасом.
      Метки — data-атрибуты: className плашки React перезаписывает при каждом тике таймера. */
   const ORB_N = 420;
   const orbPts = (() => {
@@ -342,9 +342,17 @@
     const dpr = Math.min(2, devicePixelRatio || 1), r = pill.getBoundingClientRect();
     const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    // канвас позиционируем от его offsetParent ровно по плашке — саму плашку не делаем position: relative
+    const op = cv.offsetParent;
+    const or = op && op !== document.body ? op.getBoundingClientRect() : { left: -scrollX, top: -scrollY };
+    const L = `${r.left - or.left - (op ? op.clientLeft : 0)}px`, T = `${r.top - or.top - (op ? op.clientTop : 0)}px`;
+    if (cv.style.left !== L) cv.style.left = L;
+    if (cv.style.top !== T) cv.style.top = T;
+    if (cv.style.width !== `${r.width}px`) { cv.style.width = `${r.width}px`; cv.style.height = `${r.height}px`; cv.style.borderRadius = getComputedStyle(pill).borderRadius; }
     const x = cv.getContext('2d'), t = performance.now() / 1000;
     const ph = (t % 4.2) / 4.2, breath = 0.5 - 0.5 * Math.cos(ph * Math.PI * 2);
-    const k = 0.32 + 0.6 * breath, Rx = (W / 2) * k, Ry = (H / 2) * Math.min(1.25, k * 1.6);
+    // круглая сфера (без растяжения по ширине плашки), по центру за текстом
+    const k = 0.6 + 0.36 * breath, Rx = (Math.min(W, H) / 2) * k, Ry = Rx; // целиком в высоту плашки
     const chaos = Math.pow(Math.abs(Math.sin(ph * Math.PI * 2)), 2) * 0.3;
     const ry = t * 0.5, rx = 1.35 + Math.sin(t * 0.3) * 0.15; // полюс почти на зрителя — плотный центр
     const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
@@ -360,7 +368,7 @@
       const depth = (qz + 1.4) / 2.8; // 0 — сзади, 1 — спереди
       x.globalAlpha = Math.max(0.06, Math.min(0.75, depth * 0.85)); // за текстом — не ярче 75%
       const s = dot * (0.7 + 1.1 * depth);
-      x.fillRect(W / 2 + qx * Rx - s / 2, H / 2 + qy * Ry - s / 2, s, s);
+      x.fillRect(W * 0.62 + qx * Rx - s / 2, H / 2 + qy * Ry - s / 2, s, s); // правее текста, ближе к «×»
     }
     x.globalAlpha = 1;
     orbRaf = requestAnimationFrame(() => orbFrame(cv));
@@ -413,6 +421,92 @@
     }
   }
 
+  /* Античит / требования очереди: вместо плашки под карточками («Игроку X необходимо запустить Античит…»,
+     «Пожалуйста, запусти античит», «Есть несколько требований, которым вы и X должны соответствовать…»)
+     и жёлтых «!» FACEIT — маленький стеклянный кружок со щитком на карточке каждого, кого ждём; плавно пульсирует.
+     Кого ждём: карточки с «!» FACEIT + ники из текста плашки («вы/ты» — это ты). Клик: свой кружок при плашке
+     античита жмёт «Запустить», при плашке требований любой кружок жмёт «Обновить». */
+  const AC_RE = /античит|античіт|anti-?cheat/i;
+  // щиток FACEIT Anti-Cheat (как в плашке и на значке «Требуется Античит»)
+  const AC_SHIELD = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M14.172 8 12 5.828 9.828 8h-4.21l2.114 7.751L12 18.596l4.267-2.845L18.382 8zM21 6l-3 11-6 4-6-4L3 6h6l3-3 3 3z"/><path fill="currentColor" d="m8.237 10 1.228 4.503L12 16.193l2.535-1.69L15.763 10h-2.42L12 8.657 10.657 10z"/></svg>';
+  const REQ_RE = /требовани|вимог|requirement/i;
+  const SELF_RE = /(^|[\s,])(вы|ты|ви|ти|you)([\s,]|$)|пожалуйста|будь ласка|please/i;
+  const acEsc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const leafTexts = (el) => [...el.querySelectorAll('*')].filter((e) => !e.children.length).map((e) => (e.textContent || '').trim()).filter(Boolean);
+  function acPanels() {
+    const out = new Set(document.querySelectorAll('[class*="ErrorPanel__Container"]'));
+    const scope = document.querySelector('[class*="Matchmaking__PlayHolder"]');
+    if (scope) {
+      const w = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) {
+        const v = w.currentNode.nodeValue;
+        if (!AC_RE.test(v) && !REQ_RE.test(v)) continue;
+        let el = w.currentNode.parentElement;
+        for (let k = 0; el && k < 5; k++, el = el.parentElement) {
+          if (el.closest('.fz-root')) break;
+          if (parseFloat(getComputedStyle(el).borderTopWidth) > 0 && el.querySelector('svg')) { out.add(el); break; }
+        }
+      }
+    }
+    return [...out].filter((p) => {
+      const t = p.textContent || '';
+      return (AC_RE.test(t) || REQ_RE.test(t)) && !p.closest('.fz-root') && !p.closest('[class*="Party__StyledPlayerCard"]');
+    });
+  }
+  function acBadges() {
+    const want = !!(S && S.acBadge !== false);
+    const cards = [...document.querySelectorAll('[class*="Party__StyledPlayerCard"]')];
+    const hit = new Map(); // карточка → { panel, text, kind }
+    const hidden = new Set(), warns = new Set();
+    if (want && cards.length) {
+      const me = String((S && S.myNickname) || '').trim().toLowerCase();
+      const panels = acPanels();
+      const mine = me ? cards.find((c) => leafTexts(c).some((t) => t.toLowerCase() === me)) : null;
+      for (const panel of panels) {
+        const text = (panel.textContent || '').replace(/\s+/g, ' ').trim();
+        const kind = AC_RE.test(text) ? 'ac' : 'req';
+        const add = (card) => { if (card && !hit.has(card)) hit.set(card, { panel, text, kind }); };
+        let n = hit.size;
+        for (const card of cards) if (leafTexts(card).some((t) => t.length <= 32 && new RegExp(`(^|[\\s«"'])${acEsc(t)}($|[\\s»"',.:!])`).test(text))) add(card);
+        if (SELF_RE.test(text)) add(mine);
+        // жёлтые «!» FACEIT над карточками — тоже «ждём этого игрока»
+        for (const card of cards) if (card.querySelector('[class*="WarningIcon"]')) add(card);
+        if (hit.size > n || [...hit.values()].some((h) => h.panel === panel)) { panel.setAttribute('data-fz-acx', ''); hidden.add(panel); }
+      }
+      for (const card of hit.keys()) card.querySelectorAll('[class*="WarningIcon"]').forEach((w) => { w.setAttribute('data-fz-acw', ''); warns.add(w); });
+    }
+    document.querySelectorAll('[data-fz-acx]').forEach((p) => hidden.has(p) || p.removeAttribute('data-fz-acx'));
+    document.querySelectorAll('[data-fz-acw]').forEach((w) => warns.has(w) || w.removeAttribute('data-fz-acw'));
+    document.querySelectorAll('.fz-acb').forEach((b) => { const c = b.parentElement; if (!hit.has(c)) { b.remove(); c && c.removeAttribute('data-fz-ach'); } });
+    const me = String((S && S.myNickname) || '').trim().toLowerCase();
+    for (const [card, h] of hit) {
+      let b = card.querySelector(':scope > .fz-acb');
+      if (!b) {
+        b = document.createElement('span');
+        b.className = 'fz-root fz-acb';
+        // всегда щиток античита FACEIT (у плашки требований своя иконка — жёлтый «!», он не подходит)
+        b.innerHTML = AC_SHIELD;
+        b.addEventListener('click', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          const p = b.__fzPanel;
+          const btns = p && p.isConnected ? [...p.querySelectorAll('button, a[href]')] : [];
+          if (!btns.length) return;
+          if (b.__fzKind === 'req') btns[btns.length - 1].click(); // «Обновить» — перепроверить требования
+          else if (b.__fzSelf) btns[btns.length - 1].click(); // «Запустить» античит
+        });
+        card.setAttribute('data-fz-ach', '');
+        card.appendChild(b);
+      }
+      const self = !!me && leafTexts(card).some((t) => t.toLowerCase() === me);
+      b.__fzPanel = h.panel;
+      b.__fzKind = h.kind;
+      b.__fzSelf = self;
+      b.classList.toggle('fz-acb-click', h.kind === 'req' || self);
+      const tip = h.kind === 'req' ? `${h.text.replace(/(Обновить|Оновити|Refresh)\s*$/i, '').trim()} — ${FZ.t('клик — проверить снова')}` : h.text;
+      if (b.title !== tip) b.title = tip;
+    }
+  }
+
   let queued = false;
   let wasZero = false;
   function tick() {
@@ -424,6 +518,7 @@
     modeButton();
     navToggle();
     searchPill();
+    acBadges();
     if (holder() !== fitHolder || !fitHolder) fit(); // размеры дальше отслеживает ResizeObserver
   }
   const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(tick); } };

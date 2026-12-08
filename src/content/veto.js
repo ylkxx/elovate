@@ -2,7 +2,6 @@
 (() => {
   const FZ = globalThis.FZ;
   const BAN_RE = /(^|[\s:])(ban|бан|забанить|забанити|заблокировать|veto|drop)([\s!:.]|$)/i;
-  const BAN_HINT_RE = /(ban|бан|veto)/i;
 
   let timer = null, turnKey = '', turnSince = 0, clickedKey = '', cooldown = 0;
   const marks = new Set();
@@ -164,6 +163,7 @@
     if (av.length < 2) {
       turnKey = '';
       clearMarks();
+      FZ.vetoStatus = ''; // ход прошёл — не держим старую подсказку «Ваш ход: …»
       return;
     }
     const key = av.map((a) => a.id).sort().join(',');
