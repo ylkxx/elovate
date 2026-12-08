@@ -485,7 +485,7 @@
         b = document.createElement('span');
         b.className = 'fz-root fz-acb';
         // всегда щиток античита FACEIT (у плашки требований своя иконка — жёлтый «!», он не подходит)
-        b.innerHTML = AC_SHIELD;
+        FZ.setHTML(b, AC_SHIELD);
         b.addEventListener('click', (e) => {
           e.preventDefault(); e.stopPropagation();
           const p = b.__fzPanel;
