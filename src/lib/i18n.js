@@ -220,7 +220,7 @@
     '· сейчас включён режим «только превью»': ['· “preview only” mode is on right now', '· зараз увімкнено режим «лише прев’ю»'],
     'Elovate: обои Wallpaper Engine не запустились — оставляю превью': ['Elovate: the Wallpaper Engine wallpaper didn’t start — keeping the preview', 'Elovate: шпалери Wallpaper Engine не запустилися — лишаю прев’ю'],
     // --- 3.3.23
-    'Матчи': ['Matches', 'Матчі'], 'Сортировать по уровню': ['Sort by level', 'Сортувати за рівнем'], 'клик — проверить снова': ['click to check again', 'клік — перевірити знову'], 'сек': ['s', 'с'], 'Сервер': ['Server', 'Сервер'], 'Раскидки для этой карты': ['Nades for this map', 'Розкидки для цієї карти'],
+    'Матчи': ['Matches', 'Матчі'], 'на удачу': ['for luck', 'на удачу'], 'Сортировать по уровню': ['Sort by level', 'Сортувати за рівнем'], 'клик — проверить снова': ['click to check again', 'клік — перевірити знову'], 'сек': ['s', 'с'], 'Сервер': ['Server', 'Сервер'], 'Раскидки для этой карты': ['Nades for this map', 'Розкидки для цієї карти'],
     'Stratify — раскидки гранат': ['Stratify — grenade lineups', 'Stratify — розкидки гранат'],
     'Шапка матча без арта карты': ['Match header without map art', 'Шапка матчу без арту карти'], 'остаются команды, счёт, карта и сервер': ['teams, score, map and server stay', 'лишаються команди, рахунок, карта й сервер'],
     'Кнопка «Раскидки для этой карты»': ['“Nades for this map” button', 'Кнопка «Розкидки для цієї карти»'], 'в шапке матча, ведёт на Stratify': ['in the match header, opens Stratify', 'у шапці матчу, веде на Stratify'],
