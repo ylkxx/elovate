@@ -504,7 +504,7 @@
     const btn = findConnect();
     if (!btn) return;
     const delay = Math.max(0, +S.autoConnectDelay || 0);
-    FZ.toast(`${FZ.t('Elovate: сервер готов — подключаюсь')}${delay ? ` ${FZ.t('через')} ${delay} ${FZ.t('сек')}` : ''}…`, Math.max(2000, delay * 1000));
+    FZ.toast(`${FZ.t('Elovate: сервер готов — подключаюсь')}${delay ? ` ${FZ.t('через')} ${delay} ${FZ.t('сек')}` : ''}…${delay === 7 ? ' ✨' : ''}`, Math.max(2000, delay * 1000)); // 7 — на удачу
     if (S.matchNotify && document.hidden) ext.runtime.sendMessage({ type: 'notify', title: FZ.t('Сервер готов'), message: FZ.t('Подключаюсь к матчу…') });
     if (S.matchSound) beep();
     connectTimer = setTimeout(() => {
