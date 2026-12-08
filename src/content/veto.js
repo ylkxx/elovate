@@ -55,7 +55,7 @@
 
   /* Вето FACEIT: карта — это сама плитка (div tabindex=0, cursor:pointer), без кнопки «Ban».
      Выбывшие карты — grayscale. Ход наш, если над списком написано «Твоя очередь…». */
-  const TURN_RE = /твоя очередь|ваша очередь|your turn/i;
+  const TURN_RE = /твоя очередь|ваша очередь|твоя черга|ваша черга|your turn/i;
   const grey = (n) => [n, ...n.querySelectorAll('img, [class*="Image"]')].some((x) => /grayscale\(1\)|grayscale\(100%\)/.test(getComputedStyle(x).filter));
   function tileOf(el) {
     let node = el, top = null;
@@ -77,10 +77,21 @@
     return myTurn(tile) ? { btn: c, card: tile } : null;
   }
   // наш ход — только если над списком карт написано «Твоя/Ваша очередь…» (иначе метку не ставим и не жмём)
+  // Текст FACEIT без наших блоков: наша же подсказка «Your turn: …» (EN) раньше сама подтверждала «наш ход»,
+  // и метка/статус не пропадали, когда очередь уходила сопернику. Чат тоже не считаем.
+  function ownText(root) {
+    let out = '';
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.parentElement && n.parentElement.closest('.fz-root, textarea, [contenteditable="true"]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    while (out.length < 3000 && w.nextNode()) out += w.currentNode.nodeValue + ' ';
+    return out;
+  }
   function myTurn(node) {
     let up = node.parentElement;
     for (let i = 0; i < 10 && up && up !== document.body; i++, up = up.parentElement) {
-      if (TURN_RE.test((up.innerText || up.textContent || '').slice(0, 3000))) return true;
+      if (up.querySelector('textarea, [contenteditable="true"]')) break; // дошли до уровня с чатом — дальше чужой текст
+      if (TURN_RE.test(ownText(up))) return true;
     }
     return false;
   }
@@ -136,7 +147,15 @@
     return [...av].sort((a, b) => idx(a.id) - idx(b.id));
   }
 
+  // Статус в карточке карты обновляем сразу: sync матчрума срабатывает на изменения DOM FACEIT,
+  // а тик вето может сменить статус уже после него — тогда в карточке висела старая подсказка.
+  function setStatus(txt) {
+    FZ.vetoStatus = txt;
+    const vt = FZ.t(txt || 'жду вето');
+    for (const vs of document.querySelectorAll('.fz-mapcard [data-veto]')) if (vs.textContent !== vt) vs.textContent = vt;
+  }
   function clearMarks() {
+    document.querySelectorAll('.fz-veto-tag').forEach((t) => { if (!marks.has(t.parentElement)) t.remove(); }); // сироты после перерисовки React
     for (const m of marks) {
       m.removeAttribute('data-fz-mark');
       const tag = m.querySelector(':scope > .fz-veto-tag');
@@ -157,13 +176,13 @@
   function tick() {
     const S = FZ.S;
     try { hideDropped(!!(S && S.vetoHideDropped)); } catch (e) { /* noop */ }
-    if (!S || !S.vetoEnabled) return clearMarks();
+    if (!S || !S.vetoEnabled) { clearMarks(); setStatus(''); return; }
     let av;
     try { av = available(); } catch (e) { return; }
     if (av.length < 2) {
       turnKey = '';
       clearMarks();
-      FZ.vetoStatus = ''; // ход прошёл — не держим старую подсказку «Ваш ход: …»
+      setStatus(''); // ход прошёл — не держим старую подсказку «Ваш ход: …»
       return;
     }
     const key = av.map((a) => a.id).sort().join(',');
@@ -173,7 +192,7 @@
     }
     const pick = choose(av)[0];
     mark(pick.card, pick.id);
-    FZ.vetoStatus = `Ваш ход: рекомендую бан ${FZ.mapName(pick.id)}`;
+    setStatus(`Ваш ход: рекомендую бан ${FZ.mapName(pick.id)}`);
     if (S.vetoAction === 'auto' && clickedKey !== key && Date.now() > cooldown && Date.now() - turnSince >= S.vetoDelay * 1000) {
       clickedKey = key;
       cooldown = Date.now() + 2500;
@@ -192,6 +211,7 @@
       timer = null;
       turnKey = clickedKey = '';
       clearMarks();
+      setStatus('');
       hideDropped(false);
     },
   };
