@@ -41,6 +41,10 @@
         {
           "version": "3.2.0",
           "update_link": "https://github.com/ylkxx/elovate/releases/download/v3.2.0/elovate-3.2.0.xpi"
+        },
+        {
+          "version": "3.3.35",
+          "update_link": "https://github.com/ylkxx/elovate/releases/download/v3.3.35/elovate-3.3.35.xpi"
         }
       ]
     }
