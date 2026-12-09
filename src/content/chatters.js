@@ -7,7 +7,8 @@
   if (!FZ || FZ.chLoaded) return;
   FZ.chLoaded = true;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const SOC = '[aria-label="Общение"],[aria-label="Social"],[aria-label="Chat"],[aria-label="Спілкування"]';
+  // сезон 10: панель друзей открывает кнопка «Друзья · N онлайн» вверху левой панели (без aria-label)
+  const SOC = '[class*="Friends__FriendsButton"],[aria-label="Общение"],[aria-label="Social"],[aria-label="Chat"],[aria-label="Спілкування"]';
   const HOLDER = '[class*="friendsHolder"]';
   const INV_RE = /пригласить|invite|запросити/i;
   const OFF_RE = /не в сети|offline|не в мережі/i;
@@ -50,7 +51,7 @@
       if (b && document.querySelector(HOLDER)) b.click();
       await sleep(200);
       try { if (p.focus && p.focus.focus) p.focus.focus({ preventScroll: true }); } catch (e) { /* noop */ }
-      setTimeout(() => FZ.htmlClass('fz-chat-scan', false), 300);
+      setTimeout(() => FZ.htmlClass('fz-chat-scan', false), 1000); // новая панель закрывается с анимацией ~0.6 с — не мигаем ею
     }
   }
   function online(h) {
