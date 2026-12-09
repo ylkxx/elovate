@@ -111,7 +111,7 @@
         const size = +span.dataset.size || 24;
         span.dataset.lvl = lvl;
         // в шапке размер задаёт CSS (он меняется с режимом Zero), в остальных местах — как у оригинала
-        if (!span.parentElement.matches('[class*="widgetContainer"]')) span.style.width = span.style.height = size + 'px';
+        if (!span.parentElement.matches('[class*="widgetContainer"], [class*="widgetContainer"] > [class*="_iconHolder"]')) span.style.width = span.style.height = size + 'px';
         FZ.setHTML(span, FZ.lvl(lvl, size));
         span.title = `Уровень ${lvl} (Elovate) · ${elo} Elo`;
       }

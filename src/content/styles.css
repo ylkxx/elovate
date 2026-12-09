@@ -427,6 +427,10 @@ html.fz-zero [class*="Matchmaking__BackgroundHolder"] main[class*="Layout__Conta
 html.fz-zero [class*="Header__Container"] { row-gap: 0 !important; }
 html.fz-zero [class*="Header__ComponentContainer"]:first-child [class*="widgetContainer"] { grid-template-columns: 56px minmax(0, 1fr) !important; grid-template-rows: auto auto !important; column-gap: 14px !important; row-gap: 4px !important; align-items: center !important; }
 html.fz-zero [class*="Header__ComponentContainer"]:first-child [class*="widgetContainer"] > svg { width: 56px !important; height: 56px !important; align-self: center !important; }
+/* сезон 10: иконка уровня теперь в [*_iconHolder] (106px) — без этого кольцо «Нет ранга» налезало на текст */
+html.fz-zero [class*="Header__ComponentContainer"]:first-child [class*="widgetContainer"] > [class*="_iconHolder"],
+html.fz-zero [class*="Header__ComponentContainer"]:first-child [class*="widgetContainer"] > [class*="_iconHolder"] > svg,
+html.fz-zero [class*="widgetContainer"] > [class*="_iconHolder"] > .fz-xl { width: 56px !important; height: 56px !important; min-width: 0 !important; align-self: center !important; justify-self: center !important; }
 html.fz-zero [class*="Header__ComponentContainer"]:first-child [class*="rowContainer"] { min-height: 0 !important; height: auto !important; gap: 6px !important; }
 html.fz-zero [class*="Header__ComponentContainer"]:first-child [class*="rowContainer"] :is(div, span, button):not(svg *) { font-size: 12px !important; }
 html.fz-zero [class*="Header__ComponentContainer"]:first-child [class*="eloValueRow"] [class*="_elo"] { font-size: 18px !important; line-height: 22px !important; }
@@ -522,6 +526,7 @@ html.fz-zero [class*="PlayButtonSlot"] [class*="EndButtonWrapper"] { height: var
 .fz-xl > svg, .fz-xl > img { width: 100%; height: 100%; }
 [class*="widgetContainer"] > .fz-xl { width: 106px !important; height: 106px !important; align-self: center !important; justify-self: center !important; }
 html.fz-zero [class*="widgetContainer"] > .fz-xl { width: 56px !important; height: 56px !important; }
+[class*="widgetContainer"] > [class*="_iconHolder"] > .fz-xl { width: 100% !important; height: 100% !important; }
 /* полоска Elo для 10+ в шапке «Играть» */
 .fz-xp { display: flex; flex-direction: column; gap: 4px; width: 100%; margin-top: 8px; }
 .fz-xp-track { height: 10px; border-radius: 6px; background: rgba(255, 255, 255, .08); overflow: hidden; }
@@ -921,3 +926,7 @@ html.fz-has-bg [class*="_controls"] > aside svg { filter: drop-shadow(0 1px 1px 
 th[data-fz-rank] { cursor: pointer !important; }
 th[data-fz-rank].fz-rank-on { color: var(--fz-accent) !important; }
 th[data-fz-rank].fz-rank-on::after { content: ' ↓'; }
+
+/* Подсказки FACEIT («Лучшие серверы доступны для Суперматчей…») привязаны к панели вкладок «Играть», которую мы прячем:
+   без видимого якоря всплывашка уезжала в левый верхний угол под панель навигации. Прячем такие «осиротевшие» подсказки. */
+[data-anchor-hidden]:has([class*="_noticeHeader"]) { display: none !important; }
