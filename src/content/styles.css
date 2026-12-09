@@ -930,3 +930,46 @@ th[data-fz-rank].fz-rank-on::after { content: ' ↓'; }
 /* Подсказки FACEIT («Лучшие серверы доступны для Суперматчей…») привязаны к панели вкладок «Играть», которую мы прячем:
    без видимого якоря всплывашка уезжала в левый верхний угол под панель навигации. Прячем такие «осиротевшие» подсказки. */
 [data-anchor-hidden]:has([class*="_noticeHeader"]) { display: none !important; }
+
+/* ===== Комната чата группы (сезон 10: раскрытый виджет голоса/чата, CSS-модули «хеш_имя») =====
+   Тёмное стекло, плитки в стиле карточек Elovate, акцент темы. Только оформление — разметку FACEIT не трогаем. */
+[class*="_shell"]:has(> [class*="_partyPane"]) {
+  background: rgba(var(--fz-bg-rgb), .86) !important; -webkit-backdrop-filter: blur(22px) saturate(1.25); backdrop-filter: blur(22px) saturate(1.25);
+  border-radius: 14px !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 24px 60px rgba(0,0,0,.45) !important; overflow: hidden !important; }
+[class*="_shell"]:has(> [class*="_partyPane"]) > [class*="_header"] { border-bottom: 1px solid rgba(255,255,255,.07) !important; background: linear-gradient(90deg, color-mix(in srgb, var(--fz-accent) 12%, transparent), transparent 45%) !important; }
+[class*="_shell"]:has(> [class*="_partyPane"]) > [class*="_header"] [class*="_title"] { font-family: 'Elovate Display', Inter, sans-serif !important; font-size: 17px !important; font-weight: 700 !important; letter-spacing: .06em !important; text-transform: uppercase; }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_headerStart"] { position: relative; padding-left: 14px !important; }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_headerStart"]::before { content: ''; position: absolute; left: 0; top: 50%; width: 4px; height: 18px; margin-top: -9px; border-radius: 2px; background: var(--fz-accent); box-shadow: 0 0 10px color-mix(in srgb, var(--fz-accent) 60%, transparent); }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_leaveButton"] { border-radius: 10px !important; border-color: rgba(255,255,255,.12) !important; background: rgba(255,255,255,.04) !important; }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_leaveButton"]:hover { border-color: color-mix(in srgb, var(--fz-bad) 60%, transparent) !important; background: color-mix(in srgb, var(--fz-bad) 14%, transparent) !important; color: #fff !important; }
+/* левая колонка: участники */
+[class*="_shell"]:has(> [class*="_partyPane"]) > [class*="_partyPane"],
+[class*="_shell"]:has(> [class*="_partyPane"]) > [class*="_partyFinderStatus"],
+[class*="_shell"]:has(> [class*="_partyPane"]) > [class*="_voiceFooter"] { background: rgba(255,255,255,.025) !important; border-right: 1px solid rgba(255,255,255,.07) !important; }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_memberList"] > div > [class*="_member"] {
+  border-radius: 12px !important; background: rgba(255,255,255,.045) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.05) !important; transition: background .15s, box-shadow .15s; }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_memberList"] > div > [class*="_member"]:hover { background: rgba(255,255,255,.08) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fz-accent) 35%, transparent) !important; }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_memberList"] [class*="_avatar"] { border-radius: 50% !important; box-shadow: 0 0 0 2px rgba(255,255,255,.08); }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_memberList"] > div:last-child button,
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_memberList"] > button { border-radius: 12px !important; border: 1px dashed color-mix(in srgb, var(--fz-accent) 55%, transparent) !important; background: color-mix(in srgb, var(--fz-accent) 7%, transparent) !important; }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_partyFinderStatusToggle"] { background: transparent !important; border-top: 1px solid rgba(255,255,255,.07) !important; }
+[class*="_shell"]:has(> [class*="_partyPane"]) > [class*="_voiceFooter"] { border-top: 1px solid rgba(255,255,255,.07) !important; }
+/* лента чата: события «теперь в группе» и карточки игроков */
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_eventRow"] [class*="_eventText"] { color: var(--fz-muted-hi) !important; }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_eventRow"] [class*="_time"] { font-family: 'Elovate Mono', ui-monospace, monospace !important; font-size: 10px !important; opacity: .7; }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_playerCard"] [class*="_card"]:not([class*="_cardAvatar"]) {
+  border-radius: 14px !important; background: linear-gradient(135deg, rgba(255,255,255,.06), rgba(255,255,255,.02)) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.08) !important; padding: 8px !important; gap: 8px !important; }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_playerCard"] [class*="_identity"]:not([class*="_identityContent"]) > * { background: rgba(255,255,255,.04) !important; border-radius: 10px !important; border: 0 !important; }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_playerCard"] [class*="_stats"] { gap: 4px !important; }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_playerCard"] [class*="_stat"]:not([class*="_stats"]):not([class*="_statLabel"]):not([class*="_statValue"]) {
+  border-radius: 8px !important; background: rgba(255,255,255,.045) !important; border: 0 !important; }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_playerCard"] [class*="_statLabel"] { font-family: 'Elovate Mono', ui-monospace, monospace !important; font-size: 8.5px !important; font-weight: 500 !important; letter-spacing: .1em !important; text-transform: uppercase; color: var(--fz-muted-hi) !important; }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_playerCard"] [class*="_statValue"] { font-family: 'Elovate Display', Inter, sans-serif !important; font-weight: 600 !important; font-size: 15px !important; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+/* поле ввода */
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_messageInputContainer"] { border-top: 1px solid rgba(255,255,255,.07) !important; }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_textAreaHolder"] { border-radius: 12px !important; background: rgba(255,255,255,.05) !important; border-color: rgba(255,255,255,.1) !important; transition: border-color .15s, box-shadow .15s; }
+[class*="_shell"]:has(> [class*="_partyPane"]) [class*="_textAreaHolder"]:focus-within { border-color: color-mix(in srgb, var(--fz-accent) 60%, transparent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--fz-accent) 16%, transparent) !important; }
+
+/* Лобби «Играть»: синяя плашка-объявление FACEIT («Season 10 is live!») — убираем */
+[class*="Matchmaking__BackgroundHolder"] > [class*="MaintenanceModeStatusMessageBar__Wrapper"] { display: none !important; }

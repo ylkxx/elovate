@@ -837,6 +837,10 @@
     if (textHit && !bgHit) setP(el, 'text-shadow', '0 1px 2px rgba(0,0,0,.65), 0 0 1px rgba(0,0,0,.5)');
   }
 
+  function inPartyRoom(el) {
+    const sh = el.closest('[class*="_shell"]');
+    return !!(sh && sh.querySelector(':scope > [class*="_partyPane"]'));
+  }
   function processEl(el) {
     if (el.__fzGen === gen) return;
     el.__fzGen = gen;
@@ -861,6 +865,8 @@
     if (!surf && !acc) return;
     const cs = getComputedStyle(el);
 
+    // комнату чата группы оформляет styles.css целиком (стекло и плитки) — инлайн-подложки темы там только мешают
+    if (surf && inPartyRoom(el)) return void (acc && recolorAccent(el, cs));
     if (surf && !/url\(/.test(cs.backgroundImage)) {
       const bg = FZ.parseRgb(cs.backgroundColor);
       if (bg && bg.a > 0.85 && isNeutralDark(bg)) {
