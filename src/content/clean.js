@@ -243,11 +243,20 @@
       const name = t.textContent.trim();
       if (host && name && host.getAttribute('title') !== name) host.setAttribute('title', name);
     }
+    // новая оболочка: подпись пункта — в [*_content] / [*_label]; у кнопок с aria-label FACEIT подсказка уже есть
+    for (const host of document.querySelectorAll('[class*="_controls"] > aside :is(a, button)[class*="_item"], [class*="_controls"] > aside [class*="_playLabel"]')) {
+      if (host.hasAttribute('aria-label')) continue;
+      const t = host.querySelector(':scope > [class*="_content"], :scope > [class*="_label"]') || host;
+      const name = (t.textContent || '').trim().replace(/\s+/g, ' ');
+      if (name && host.getAttribute('title') !== name) host.setAttribute('title', name);
+    }
   }
+  // левая панель: старая (styled-components) или новая оболочка (aside в [*_controls])
+  const navHost = () => document.querySelector('[class*="styles__MainNavWrapper"]') || document.querySelector('[class*="_controls"]:has(> aside)');
 
   /* кнопка ‹ › у логотипа */
   function navToggle() {
-    const nav = document.querySelector('[class*="styles__MainNavWrapper"]');
+    const nav = navHost();
     let btn = document.getElementById('fz-nav-toggle');
     if (!on('cleanNav') || !nav) { if (btn) btn.remove(); return; }
     if (btn && btn.parentElement === nav) { syncBtn(btn); return; }
@@ -264,6 +273,7 @@
       syncBtn(btn);
       S = await FZ.saveSettings({ navMini: mini });
     });
+    btn.classList.toggle('fz-nt-edge', !nav.matches('[class*="styles__MainNavWrapper"]'));
     nav.appendChild(btn);
     syncBtn(btn);
   }

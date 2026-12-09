@@ -378,6 +378,43 @@ html.fz-nav-mini [class*="ScrollableNavSectionWrapper"] { scrollbar-width: none 
 [class*="styles__MainNavWrapper"]:hover #fz-nav-toggle, #fz-nav-toggle:focus-visible { opacity: 1; }
 html.fz-nav-mini #fz-nav-toggle { transform: rotate(180deg); }
 
+/* Новая оболочка FACEIT (дек. 2026, сезон 10): левая панель — aside внутри [*_controls], классы CSS-модулей вида «хеш_имя».
+   Свёрнутая панель = рельс 76px: иконки, Play + кольцо уровня, клубы, «+», магазин, аватар; подписи прячем. */
+html.fz-nav-mini [class*="_root"]:has(> [class*="_controls"] > aside) { grid-template-columns: 76px minmax(0, 1fr) !important; }
+html.fz-nav-mini [class*="_controls"]:has(> aside), html.fz-nav-mini [class*="_controls"] > aside { width: 76px !important; min-width: 76px !important; max-width: 76px !important; }
+html.fz-nav-mini [class*="_controls"] > aside [class*="_header"] { height: auto !important; }
+html.fz-nav-mini [class*="_controls"] > aside [class*="_headerContent"] { padding-left: 0 !important; padding-right: 0 !important; width: 100% !important; }
+html.fz-nav-mini [class*="_controls"] > aside [class*="_headerRow"] { flex-direction: column !important; align-items: center !important; gap: 10px !important; height: auto !important; }
+html.fz-nav-mini [class*="_controls"] > aside [class*="_actions"] { flex-direction: column !important; align-items: center !important; gap: 8px !important; }
+html.fz-nav-mini [class*="_controls"] > aside :is(a, button)[class*="_item"] > :not([class*="_icon"]):not([class*="_start"]),
+html.fz-nav-mini [class*="_controls"] > aside [class*="_playItem"],
+html.fz-nav-mini [class*="_controls"] > aside [class*="_skillValue"] > span,
+html.fz-nav-mini [class*="_controls"] > aside [class*="_balances"],
+html.fz-nav-mini [class*="_controls"] > aside [class*="_playerDetails"],
+html.fz-nav-mini [class*="_controls"] > aside [class*="_accountActions"],
+html.fz-nav-mini [class*="_controls"] > aside [class*="_box"] [class*="_label"],
+html.fz-nav-mini [class*="_controls"] > aside [class*="_box"] [class*="_description"] { display: none !important; }
+html.fz-nav-mini [class*="_controls"] > aside :is(a, button)[class*="_item"] { justify-content: center !important; padding-left: 0 !important; padding-right: 0 !important; gap: 0 !important; }
+html.fz-nav-mini [class*="_controls"] > aside :is(a, button)[class*="_item"] [class*="_icon"],
+html.fz-nav-mini [class*="_controls"] > aside :is(a, button)[class*="_item"] [class*="_icon"] * { color: #fff !important; }
+html.fz-nav-mini [class*="_controls"] > aside :is(a, button)[class*="_item"] [class*="_icon"] { opacity: .8; }
+html.fz-nav-mini [class*="_controls"] > aside [class*="_playBox"] { padding-left: 4px !important; padding-right: 4px !important; }
+html.fz-nav-mini [class*="_controls"] > aside [class*="_groupHeader"] { flex-direction: column !important; align-items: center !important; gap: 4px !important; padding: 6px 0 !important; width: 100% !important; }
+html.fz-nav-mini [class*="_controls"] > aside [class*="_groupLabel"] { font-size: 12px !important; }
+html.fz-nav-mini [class*="_controls"] > aside [class*="_section"],
+html.fz-nav-mini [class*="_controls"] > aside [class*="_panel"] { width: auto !important; }
+html.fz-nav-mini [class*="_controls"] > aside [class*="_skill"],
+html.fz-nav-mini [class*="_controls"] > aside [class*="_skillValue"] { min-width: 0 !important; width: auto !important; padding: 2px !important; gap: 0 !important; justify-content: center !important; }
+html.fz-nav-mini [class*="_controls"] > aside [class*="_placementMarks"] { width: 36px !important; gap: 0 !important; }
+html.fz-nav-mini [class*="_controls"] > aside [class*="_itemList"] { align-items: center !important; }
+html.fz-nav-mini [class*="_controls"] > aside [class*="_accountRow"],
+html.fz-nav-mini [class*="_controls"] > aside [class*="_account"] { justify-content: center !important; width: auto !important; }
+html.fz-nav-mini [class*="_controls"] > aside [class*="_shopLink"] { width: auto !important; flex: 1 !important; }
+html.fz-nav-mini [class*="_controls"] > aside [class*="_box"] { padding: 8px 0 !important; }
+/* кнопка ‹ › — на правом краю панели, под шапкой */
+#fz-nav-toggle.fz-nt-edge { top: 60px; right: -11px; z-index: 30; opacity: .55; }
+[class*="_controls"]:hover > #fz-nav-toggle.fz-nt-edge { opacity: 1; }
+
 /* ================= Faceit Zero: компактная минималистичная страница «Играть» ================= */
 html.fz-zero { --zr: 10px; --zh: 34px; --zgap: 12px; }
 /* плашка «Europe 5v5 Queue» */
@@ -875,6 +912,9 @@ html.fz-has-bg [class*="NavigationSidebarHolder"], html.fz-has-bg [class*="Accou
 html.fz-has-bg [class*="NavigationSidebarHolder"] { border-right: 1px solid rgba(255,255,255,.08) !important; }
 html.fz-has-bg [class*="AccountSidebarHolder"] { border-left: 1px solid rgba(255,255,255,.08) !important; }
 html.fz-has-bg [class*="NavigationSidebarHolder"] svg, html.fz-has-bg [class*="AccountSidebarHolder"] svg { filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+/* новая оболочка: левая панель полупрозрачная без размытия — то же тёмное стекло */
+html.fz-has-bg [class*="_controls"] > aside { background: rgba(var(--fz-bg-rgb), .8) !important; -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08) !important; }
+html.fz-has-bg [class*="_controls"] > aside svg { filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
 .fz-pc-t.fz-pc-t-sm b { font-size: 11.5px; letter-spacing: -.04em; padding-top: 1px; }
 
 /* «Статистика» матча: заголовок «Ранг» — сортировка по уровню */
