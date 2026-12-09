@@ -287,7 +287,7 @@ html.fz-bg-paused #fz-bg .fz-preset, html.fz-bg-paused #fz-bg .fz-preset * { ani
 }
 .fz-pstrip { background: rgba(var(--fz-bg-rgb), .9) !important; }
 .fz-tstrip, .fz-mapcard { background: rgba(var(--fz-bg-rgb), .88) !important; border-color: rgba(255,255,255,.1) !important; }
-.fz-session { background: rgba(var(--fz-bg-rgb), .94) !important; left: auto; right: 76px; transform: none; }
+.fz-session { background: rgba(var(--fz-bg-rgb), .94) !important; left: auto; right: 76px; transform: none; width: max-content; max-width: calc(100vw - 16px); }
 
 .fz-root .fz-muted, .fz-root em, .fz-maps th, .fz-root .fz-sub, .fz-ps-top, .fz-tstrip, .fz-note { color: var(--fz-muted-hi) !important; }
 .fz-maps th { font-weight: 700 !important; letter-spacing: .2px; }

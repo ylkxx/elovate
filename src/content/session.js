@@ -151,8 +151,8 @@
     bar.addEventListener('pointermove', (e) => {
       if (!drag) return;
       moved = true;
-      const x = Math.max(4, Math.min(innerWidth - 60, e.clientX - drag.dx));
-      const y = Math.max(4, Math.min(innerHeight - 30, e.clientY - drag.dy));
+      const x = Math.max(4, Math.min(innerWidth - el.offsetWidth - 4, e.clientX - drag.dx)); // целиком на экране
+      const y = Math.max(4, Math.min(innerHeight - el.offsetHeight - 4, e.clientY - drag.dy));
       setPos(x / innerWidth, y / innerHeight);
     });
     bar.addEventListener('pointerup', () => {
@@ -170,6 +170,7 @@
     el.dataset.x = x;
     el.dataset.y = y;
     el.style.setProperty('left', (x * 100).toFixed(2) + 'vw');
+    el.style.setProperty('right', 'auto'); // в стилях right: 76px — вместе с left плашка растягивалась на всю ширину
     el.style.setProperty('top', (y * 100).toFixed(2) + 'vh');
     el.style.setProperty('bottom', 'auto');
     el.style.setProperty('transform', 'none');
