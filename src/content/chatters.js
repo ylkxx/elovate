@@ -8,7 +8,7 @@
   FZ.chLoaded = true;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // сезон 10: панель друзей открывает кнопка «Друзья · N онлайн» вверху левой панели (без aria-label)
-  const SOC = '[class*="Friends__FriendsButton"],[aria-label="Общение"],[aria-label="Social"],[aria-label="Chat"],[aria-label="Спілкування"]';
+  const SOC = '[class*="_friendsButton"],[class*="Friends__FriendsButton"],[aria-label="Общение"],[aria-label="Social"],[aria-label="Chat"],[aria-label="Спілкування"]';
   const HOLDER = '[class*="friendsHolder"]';
   const INV_RE = /пригласить|invite|запросити/i;
   const OFF_RE = /не в сети|offline|не в мережі/i;

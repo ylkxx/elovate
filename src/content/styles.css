@@ -973,3 +973,9 @@ th[data-fz-rank].fz-rank-on::after { content: ' ↓'; }
 
 /* Лобби «Играть»: синяя плашка-объявление FACEIT («Season 10 is live!») — убираем */
 [class*="Matchmaking__BackgroundHolder"] > [class*="MaintenanceModeStatusMessageBar__Wrapper"] { display: none !important; }
+
+/* дек. 2026: страницы обёрнуты в новые рамки загрузки ([*_frame] > [*_content], высота по содержимому) —
+   лобби «Играть» перестало растягиваться на экран и прилипло к верху. Возвращаем полную высоту. */
+[class*="_frame"]:has(> [class*="_content"] > [class*="Matchmaking__BackgroundHolder"]),
+[class*="_frame"]:has(> [class*="_content"] > [class*="Matchmaking__BackgroundHolder"]) > [class*="_content"],
+[class*="_content"] > [class*="Matchmaking__BackgroundHolder"] { height: 100% !important; }
